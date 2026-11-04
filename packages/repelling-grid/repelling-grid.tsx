@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useCallback } from "react";
+import { cn } from "@/lib/utils";
 
 interface Dot {
   homeX: number;
@@ -164,14 +165,22 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    // Size the canvas to its container so the grid can be used as a contained
+    // section background, not only full screen.
     const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      const rect = canvas.parentElement?.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.round(rect?.width ?? window.innerWidth));
+      canvas.height = Math.max(1, Math.round(rect?.height ?? window.innerHeight));
       initDots(canvas.width, canvas.height);
     };
 
     resize();
     window.addEventListener("resize", resize);
+    const observer =
+      typeof ResizeObserver !== "undefined" && canvas.parentElement
+        ? new ResizeObserver(resize)
+        : null;
+    if (canvas.parentElement) observer?.observe(canvas.parentElement);
 
     const draw = () => {
       const W = canvas.width;
@@ -334,6 +343,7 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
     return () => {
       cancelAnimationFrame(animFrameRef.current);
       window.removeEventListener("resize", resize);
+      observer?.disconnect();
     };
   }, [
     initDots,
@@ -347,7 +357,7 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-screen bg-black overflow-hidden ${className}`}
+      className={cn("relative w-full h-screen bg-black overflow-hidden", className)}
       onMouseMove={handleContainerMouseMove}
       onMouseLeave={handleContainerMouseLeave}
       onClick={handleContainerClick}

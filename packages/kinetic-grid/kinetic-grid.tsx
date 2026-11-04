@@ -60,6 +60,7 @@ export default function KineticGrid({
   globalColor?: "default" | "monochrome";
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const wrapRef   = useRef<HTMLDivElement>(null);
 
   const mouseRef       = useRef<Point>({ x: -9999, y: -9999 });
   const targetMouseRef = useRef<Point>({ x: -9999, y: -9999 });
@@ -274,10 +275,14 @@ export default function KineticGrid({
     [getWarpedPoint, globalColor]
   );
 
-  // ── Animation loop ──────────────────────────────────────────────────────────
+  // ── Setup + animation loop ──────────────────────────────────────────────────
 
-  const animate = useCallback(
-    (now: number) => {
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const wrap   = wrapRef.current;
+    if (!canvas || !wrap) return;
+
+    function animate(now: number) {
       const m = mouseRef.current;
       const t = targetMouseRef.current;
 
@@ -286,38 +291,41 @@ export default function KineticGrid({
 
       draw(now);
       rafRef.current = requestAnimationFrame(animate);
-    },
-    [draw]
-  );
+    }
 
-  // ── Setup ───────────────────────────────────────────────────────────────────
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
+    // The canvas fills the wrapper's width and sticks to the viewport while the
+    // wrapper scrolls, so it never needs to be taller than one screen.
     const setSize = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const rect = wrap.getBoundingClientRect();
+      const w = Math.max(1, Math.round(rect.width));
+      const h = Math.max(1, Math.round(Math.min(rect.height, window.innerHeight)));
       canvas.width  = w;
       canvas.height = h;
+      canvas.style.width  = `${w}px`;
+      canvas.style.height = `${h}px`;
       sizeRef.current = { w, h };
-      if (mouseRef.current.x === -9999) {
-        mouseRef.current       = { x: -9999, y: -9999 };
-        targetMouseRef.current = { x: -9999, y: -9999 };
-      }
     };
 
     setSize();
     window.addEventListener("resize", setSize);
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(setSize) : null;
+    observer?.observe(wrap);
+
+    // Pointer coordinates are converted to canvas space so the grid works as a
+    // contained section background as well as a full-page one.
+    const toLocal = (e: MouseEvent): Point => {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
 
     const onMouseMove = (e: MouseEvent) => {
-      targetMouseRef.current = { x: e.clientX, y: e.clientY };
+      targetMouseRef.current = toLocal(e);
     };
 
     const onClick = (e: MouseEvent) => {
+      const { x, y } = toLocal(e);
       ripplesRef.current.push({
-        x: e.clientX, y: e.clientY,
+        x, y,
         radius: 0, opacity: 1,
         born: performance.now(),
       });
@@ -329,19 +337,31 @@ export default function KineticGrid({
 
     return () => {
       window.removeEventListener("resize", setSize);
+      observer?.disconnect();
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("click", onClick);
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
       }
     };
-  }, [animate]);
+  }, [draw]);
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <div className={cn("relative w-full min-h-screen overflow-hidden", globalColor === "monochrome" ? "bg-[#000000]" : "bg-[#161618]", className)}>
-      <canvas ref={canvasRef} className="fixed inset-0 w-full h-full z-0 pointer-events-none" />
+    <div
+      ref={wrapRef}
+      className={cn(
+        "relative w-full min-h-screen overflow-clip",
+        globalColor === "monochrome" ? "bg-[#000000]" : "bg-[#161618]",
+        className
+      )}
+    >
+      {/* Zero-height sticky slot keeps the canvas pinned to the viewport without
+          affecting layout. overflow-clip (not hidden) keeps sticky working. */}
+      <div className="sticky top-0 z-0 h-0 pointer-events-none">
+        <canvas ref={canvasRef} className="block" />
+      </div>
 
       <div className="relative z-10 w-full h-full">
         {children}

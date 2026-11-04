@@ -1,7 +1,7 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "flip-clock",
-  "title": "Cyberpunk Button",
+  "title": "Flip Clock",
   "description": "Neat and clean functional clock ui with buttery smooth flip animations.",
   "dependencies": [
     "motion"

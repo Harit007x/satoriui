@@ -32,7 +32,7 @@ const ScalableWebApp: React.FC = () => {
   return (
     <KineticGrid
       globalColor="monochrome"
-      className="text-zinc-200 selection:bg-zinc-800 selection:text-zinc-100 min-h-screen flex flex-col relative overflow-x-hidden"
+      className="text-zinc-200 selection:bg-zinc-800 selection:text-zinc-100 min-h-screen flex flex-col relative overflow-x-clip"
     >
       {/* Background Glow */}
       <div

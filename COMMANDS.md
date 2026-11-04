@@ -17,8 +17,8 @@
   "@satoriui": "https://satoriui.site/r/{name}.json"
   }
 
-npx shadcn@latest add @satoriui/dotted-modern
-npx shadcn@latest add http://localhost:3000/r/dotted-modern.json
+npx shadcn@latest add @satoriui/kinetic-grid
+npx shadcn@latest add http://localhost:3000/r/kinetic-grid.json
 
 -> Github login in wsl or linx
 gh auth login

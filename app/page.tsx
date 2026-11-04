@@ -8,7 +8,6 @@ import KeyboardUI from "../packages/keyboard/keyboard";
 import ProButton from "@/packages/pro-button/pro-button";
 import BlurReveal from "@/packages/blur-reveal/blur-reveal";
 import { motion } from "motion/react";
-import ShimmerText from "@/packages/shimmer-text/shimmer-text";
 import BeaconBadge from "@/packages/beacon-badge/beacon-badge";
 
 export default function Home() {
@@ -68,9 +67,9 @@ export default function Home() {
           {/* Links */}
           <div className="hidden md:flex items-center gap-7 text-sm font-medium absolute left-1/2 -translate-x-1/2">
             {[
-              { href: "/components/dotted-modern", label: "Components" },
-              { href: "/interactions", label: "Interactions" },
-              { href: "/foundations", label: "Foundations" },
+              { href: "/components", label: "Components" },
+              { href: "/components/mcp", label: "MCP" },
+              { href: "/saas", label: "Example" },
             ].map((link) => (
               <Link
                 key={link.href}
@@ -90,7 +89,7 @@ export default function Home() {
             >
               Sign In
             </Link> */}
-            <Link href="/components/dotted-modern">
+            <Link href="/components">
               <button className="text-[13px] font-medium bg-white text-black hover:bg-white/90 px-4 py-2 rounded-md transition-all shadow-sm">
                 Get Started
               </button>
@@ -103,7 +102,7 @@ export default function Home() {
       <main className="relative z-10 flex-grow flex flex-col items-center justify-center min-h-screen px-6 pt-14">
         <div className="flex flex-col items-center text-center max-w-4xl mx-auto space-y-6">
           {/* Status badge */}
-          <BeaconBadge label="50+ Components Available" staticTheme="dark" />
+          <BeaconBadge label="15+ Components Available" staticTheme="dark" />
 
           {/* Headline with TypewriterLoop */}
           <div className="flex items-center justify-center">
@@ -144,16 +143,9 @@ export default function Home() {
             className="mt-10 flex flex-col sm:flex-row gap-4 w-full sm:w-auto"
           >
 
-            <Link href="/components/dotted-modern">
+            <Link href="/components">
               <ProButton text="Access Components" size="sm" pixelColor="sky" />
             </Link>
-            {/* <Link
-              href="/components/dotted-modern"
-              className="px-6 py-4.5 rounded-xl text-sm font-medium text-white/60 border border-white/[0.08] hover:bg-white/[0.04] hover:text-white transition-all flex items-center gap-2 backdrop-blur-sm"
-            >
-              <Icons.terminal className="h-4 w-4" />
-              Documentation
-            </Link> */}
           </motion.div>
 
           {/* Stats row */}
@@ -173,7 +165,7 @@ export default function Home() {
             className="flex items-center gap-10 pt-6 text-center"
           >
             {[
-              { value: "50+", label: "Components" },
+              { value: "15+", label: "Components" },
               { value: "100%", label: "Accessible" },
               { value: "MIT", label: "License" },
             ].map((stat) => (

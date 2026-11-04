@@ -5,6 +5,7 @@ import { Canvas, useFrame, extend } from "@react-three/fiber";
 import { OrbitControls, Effects } from "@react-three/drei";
 import { UnrealBloomPass } from "three-stdlib";
 import * as THREE from "three";
+import { cn } from "@/lib/utils";
 
 // Extend Three.js with UnrealBloomPass
 extend({ UnrealBloomPass });
@@ -151,9 +152,9 @@ const ParticleSwarm = () => {
   return <instancedMesh ref={meshRef} args={[geometry, material, count]} />;
 };
 
-const SphereShader = () => {
+const SphereShader = ({ className }: { className?: string }) => {
   return (
-    <div className="relative w-screen h-screen bg-black overflow-hidden">
+    <div className={cn("relative w-full h-screen bg-black overflow-hidden", className)}>
       {/* Optional overlay text */}
       {/* <div className="absolute bottom-4 left-4 text-white/30 text-xs font-mono z-10">
         Procedural Moon • {new Date().getFullYear()}

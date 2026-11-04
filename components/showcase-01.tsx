@@ -117,7 +117,7 @@ const Showcase01 = () => {
           <Icons.sparkles className="h-4 w-4 text-primary" />
         </div>
         <div className="flex flex-col pr-2">
-          <span className="text-xs font-semibold">50+ Components</span>
+          <span className="text-xs font-semibold">15+ Components</span>
           <span className="text-[10px] text-slate-400">Ready to use</span>
         </div>
       </div>

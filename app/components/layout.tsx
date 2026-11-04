@@ -1,16 +1,18 @@
 import { RouteLoader } from "@/components/route-loader";
-import SideNav from "@/components/side-nav";
-import { ComponentsNavbar } from "@/utils/constants";
+import { DocsShell } from "@/components/docs/docs-shell";
+import { ComponentsNavbar, DesignSystemsNav, GettingStartedNav } from "@/utils/constants";
 
-export default function ComponentsLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function ComponentsLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <RouteLoader height={3} />
-      <SideNav navBar={ComponentsNavbar}>{children}</SideNav>
+      <RouteLoader height={2} />
+      <DocsShell
+        gettingStarted={GettingStartedNav}
+        designSystems={DesignSystemsNav}
+        groups={ComponentsNavbar}
+      >
+        {children}
+      </DocsShell>
     </>
   );
 }

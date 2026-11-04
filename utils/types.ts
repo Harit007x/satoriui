@@ -3,6 +3,9 @@ import { JSX } from "react";
 export type SideNavItem = {
   title: string;
   path: string;
+  /** Registry name, e.g. "keyboard" (page slug may differ, e.g. "keyboard-ui"). */
+  name?: string;
+  badge?: "new" | "updated";
   indicator?: boolean;
   icon?: JSX.Element;
   submenu?: boolean;
@@ -24,5 +27,7 @@ export interface SideNavState {
 
 export type SideNavbar = {
   title: string;
+  /** Anchor slug used on the components index page. */
+  slug?: string;
   items: SideNavItem[];
 };

@@ -168,7 +168,7 @@ const Showcase02 = () => {
           <Icons.sparkles className="h-4 w-4" />
         </div>
         <div className="flex flex-col pr-2">
-          <span className="text-xs font-semibold">50+ Components</span>
+          <span className="text-xs font-semibold">15+ Components</span>
           <span className="text-[10px] opacity-80">Copy & paste ready</span>
         </div>
       </div>

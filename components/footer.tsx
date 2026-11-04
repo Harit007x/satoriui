@@ -1,7 +1,7 @@
 import type React from "react";
 import type { ReactNode } from "react";
 import { Icons } from "@/components/icons";
-import Link from "next/link";
+import { GITHUB_URL } from "@/utils/constants";
 
 type FooterLink = {
   title: string;
@@ -27,7 +27,7 @@ export default function Footer() {
       </div>
 
       <div className="relative mx-auto flex size-full max-w-7xl flex-col justify-between gap-5 px-6">
-        <div className="grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-12 md:grid-cols-3">
           <div className="w-full space-y-4">
             {/* Logo */}
             <div className="flex items-center gap-2 group select-none">
@@ -163,31 +163,21 @@ const footerLinkGroups: FooterLinkGroup[] = [
   {
     label: "Product",
     links: [
-      { title: "Components", href: "/components/dotted-modern" },
-      { title: "Interactions", href: "/interactions" },
-      { title: "Foundations", href: "/foundations" },
-      { title: "Templates", href: "#" },
-      { title: "Pricing", href: "/pricing" },
+      { title: "Components", href: "/components" },
+      { title: "Backgrounds", href: "/components#backgrounds" },
+      { title: "Text Animations", href: "/components#text-animations" },
+      { title: "Shaders", href: "/components#shaders" },
+      { title: "SaaS Example", href: "/saas" },
     ],
   },
   {
     label: "Resources",
     links: [
-      { title: "Documentation", href: "#" },
-      { title: "Getting Started", href: "#" },
-      { title: "Installation", href: "#" },
-      { title: "Showcase", href: "#" },
-      { title: "Github", href: "https://github.com" },
-    ],
-  },
-  {
-    label: "Company",
-    links: [
-      { title: "About", href: "#" },
-      { title: "Blog", href: "#" },
-      { title: "Careers", href: "#" },
-      { title: "Changelog", href: "#" },
-      { title: "Contact", href: "#" },
+      { title: "Getting Started", href: "/components" },
+      { title: "MCP Server", href: "/components/mcp" },
+      { title: "shadcn Registry", href: "/r/registry.json" },
+      { title: "GitHub", href: GITHUB_URL },
+      { title: "MIT License", href: `${GITHUB_URL}/blob/main/LICENSE` },
     ],
   },
 ];

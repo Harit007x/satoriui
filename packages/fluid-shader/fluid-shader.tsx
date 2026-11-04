@@ -224,14 +224,19 @@ const FluidRender: React.FC<FluidRenderProps> = ({
     };
 
     // Resize handler
+    // Render at the canvas's own CSS size so it works inside any container.
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
+      const w = canvas.clientWidth || window.innerWidth;
+      const h = canvas.clientHeight || window.innerHeight;
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
 
     window.addEventListener("resize", resize);
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+    observer?.observe(canvas);
     resize();
 
     const t0 = Date.now();
@@ -262,6 +267,7 @@ const FluidRender: React.FC<FluidRenderProps> = ({
     // Cleanup
     return () => {
       window.removeEventListener("resize", resize);
+      observer?.disconnect();
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
       }
