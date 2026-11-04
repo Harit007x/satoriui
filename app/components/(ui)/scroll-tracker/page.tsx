@@ -1,5 +1,8 @@
 import { ScrollTracker } from "@/packages/scroll-tracker/scroll-tracker";
 import { ComponentDoc } from "@/components/docs/component-doc";
+import { componentMetadata } from "@/lib/seo";
+
+export const metadata = componentMetadata("scroll-tracker");
 
 const ScrollTrackerPreview = () => {
   return (
@@ -17,6 +20,8 @@ export default function Page() {
       <ComponentDoc
         name="scroll-tracker"
         preview={<ScrollTrackerPreview />}
-        scale={0.9}      />    </>
+        scale={0.9}
+      />
+    </>
   );
 }

@@ -4,12 +4,15 @@ import { ChevronRight } from "lucide-react";
 import { CodeView } from "@/components/docs/code-view";
 import { Toc } from "@/components/docs/toc";
 import { MCP_URL, GITHUB_URL } from "@/utils/constants";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "MCP Server",
+export const metadata: Metadata = pageMetadata({
+  title: "MCP server and agent skill",
   description:
-    "Connect the Satori UI MCP server to Claude, Cursor or any MCP client so your assistant can search and install components.",
-};
+    "Connect the Satori UI MCP server to Claude, Cursor or VS Code, or install the agent skill, so your AI assistant can search and install React components. No key needed.",
+  path: "/components/mcp",
+  og: "mcp",
+});
 
 const TOC = [
   { id: "what-it-does", label: "What it does" },
@@ -18,6 +21,7 @@ const TOC = [
   { id: "cursor", label: "Cursor" },
   { id: "vscode", label: "VS Code" },
   { id: "tools", label: "Tools and prompts" },
+  { id: "agent-skill", label: "Agent skill" },
 ];
 
 const cursorConfig = `{
@@ -36,6 +40,8 @@ const vscodeConfig = `{
     }
   }
 }`;
+
+const SKILL_COMMAND = "npx skills add Harit007x/satoriui --skill satoriui";
 
 const TOOLS = [
   ["list_components", "Every component and design system with its description and dependencies."],
@@ -141,6 +147,27 @@ export default function McpPage() {
           <p className="text-[14px] leading-relaxed text-muted-foreground">
             Try asking: <em>“Add the Satori UI pro button to my pricing page.”</em> The assistant
             will run the install command, add the packages and wire up a usage example.
+          </p>
+        </Section>
+
+        <Section id="agent-skill" n="07" title="Agent skill">
+          <p className="text-[14px] leading-relaxed text-muted-foreground">
+            Coding agents that support skills (Claude Code, Cursor, Codex and others) can also
+            install the Satori UI skill. It teaches the agent which component fits a request, how
+            to install it and the props that matter, and uses this MCP server when it is connected.
+          </p>
+          <CodeView code={SKILL_COMMAND} filename="terminal" showLineNumbers={false} />
+          <p className="text-[14px] leading-relaxed text-muted-foreground">
+            Read the skill on{" "}
+            <a
+              href={`${GITHUB_URL}/blob/main/skills/satoriui/SKILL.md`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-foreground underline underline-offset-4"
+            >
+              GitHub
+            </a>
+            .
           </p>
         </Section>
       </article>

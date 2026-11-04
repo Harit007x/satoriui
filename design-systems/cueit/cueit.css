@@ -1005,6 +1005,255 @@ html.ds-cueit[data-palette="beacon"]:where(.dark, .dark *),
   background-color: var(--ds-separator);
 }
 
+/* -------------------------------------------------------------------------
+   08  BLOCK CONTRACT VALUES
+   What the shared ds-* utilities in section 09 read, said in Cueit's
+   vocabulary. A block written against the contract becomes a Cueit screen:
+   material chrome on the canvas, squircles, mono labels, an orange tile.
+   ------------------------------------------------------------------------- */
+html.ds-cueit,
+.ds-cueit {
+  --ds-corner: squircle;
+  --ds-ink: var(--ds-accent);
+  --ds-ink-tint: var(--ds-accent-tint);
+  --ds-emphasis: var(--ds-brand);
+  --ds-on-emphasis: var(--ds-brand-contrast);
+  --ds-emphasis-shadow: var(--ds-key-light), var(--ds-elev-md);
+  --ds-quiet-fill: var(--ds-fill-quiet);
+
+  /* Shell: translucent chrome over the canvas; content sits on the canvas
+     itself, with white cards on it. */
+  --ds-shell-canvas: var(--ds-bg-canvas);
+  --ds-shell-panel: var(--ds-bg-canvas);
+  --ds-shell-edge: var(--ds-separator);
+  --ds-shell-radius: var(--ds-radius-card);
+  --ds-shell-inset: 0px;
+  --ds-panel-radius: 0px;
+  --ds-panel-ring: none;
+  --ds-sidebar-bg: var(--ds-material);
+  --ds-sidebar-blur: var(--ds-material-blur);
+  --ds-sidebar-edge: var(--ds-separator);
+  --ds-topbar-bg: var(--ds-material);
+  --ds-topbar-blur: var(--ds-material-blur);
+  --ds-nav-active-bg: var(--ds-nav-selected);
+  --ds-nav-active-edge: var(--ds-nav-selected-border);
+  --ds-nav-active-fg: var(--ds-text-primary);
+
+  /* Shape */
+  --ds-r-control: var(--ds-radius-control);
+  --ds-r-surface: var(--ds-radius-card);
+  --ds-surface-edge: var(--ds-separator);
+  --ds-surface-shadow: var(--ds-elev-sm);
+
+  /* Type: title2 for page titles, title1 for numbers, the mono motif for
+     labels and values. */
+  --ds-text-size: 15px;
+  --ds-text-leading: 22px;
+  --ds-small-size: 13px;
+  --ds-small-leading: 18px;
+  --ds-nav-size: 13px;
+  --ds-title-font: var(--ds-font-sans);
+  --ds-title-size: 26px;
+  --ds-title-leading: 32px;
+  --ds-title-tracking: -0.45px;
+  --ds-title-weight: 700;
+  --ds-subtitle-size: 15px;
+  --ds-subtitle-leading: 22px;
+  --ds-stat-font: var(--ds-font-sans);
+  --ds-stat-size: 32px;
+  --ds-stat-leading: 38px;
+  --ds-stat-tracking: -0.6px;
+  --ds-stat-weight: 700;
+  --ds-label-font: var(--ds-font-mono);
+  --ds-label-size: 11px;
+  --ds-label-leading: 14px;
+  --ds-label-tracking: 0.9px;
+  --ds-label-weight: 500;
+  --ds-label-case: uppercase;
+  --ds-label-color: var(--ds-text-tertiary);
+  --ds-meta-font: var(--ds-font-mono);
+  --ds-meta-size: 11px;
+  --ds-meta-tracking: 0.2px;
+  --ds-meta-color: var(--ds-text-tertiary);
+}
+
+/* <block-contract> --------------------------------------------------------
+   09  BLOCK CONTRACT (shared — identical in every Satori UI system)
+   Blocks (components/satori-ui/blocks) render in whichever system scopes
+   them. They read shadcn's tokens, the tint-* utilities and the ds-*
+   utilities below, never a system's own names. Each utility reads only
+   --ds-* variables, with a shadcn fallback, and each system sets those
+   variables in its own section 08. This section must stay byte for byte
+   the same in every system file: `node design-systems/check-contract.mjs`
+   fails if two copies drift.
+
+   The utilities set skin only. Layout (flex, padding, gaps, widths) stays
+   in the block's markup, so a className still wins. The one exception is
+   ds-shell-panel's margin: whether the content panel is inset on the
+   canvas is part of a system's look, not of the block.
+   ------------------------------------------------------------------------- */
+
+/* App frame: the outer edge and the ground the sidebar sits on. */
+@utility ds-shell {
+  border: 1px solid var(--ds-shell-edge, var(--border));
+  border-radius: var(--ds-shell-radius, var(--radius));
+  corner-shape: var(--ds-corner, round);
+  background-color: var(--ds-shell-canvas, var(--background));
+  color: var(--foreground);
+}
+@utility ds-shell-sidebar {
+  background-color: var(--ds-sidebar-bg, transparent);
+  backdrop-filter: var(--ds-sidebar-blur, none);
+  -webkit-backdrop-filter: var(--ds-sidebar-blur, none);
+  border-right: 1px solid var(--ds-sidebar-edge, transparent);
+}
+@utility ds-shell-panel {
+  margin: var(--ds-shell-inset, 0) var(--ds-shell-inset, 0) var(--ds-shell-inset, 0) 0;
+  border-radius: var(--ds-panel-radius, 0);
+  corner-shape: var(--ds-corner, round);
+  background-color: var(--ds-shell-panel, var(--background));
+  box-shadow: var(--ds-panel-ring, none);
+}
+@utility ds-shell-topbar {
+  background-color: var(--ds-topbar-bg, transparent);
+  backdrop-filter: var(--ds-topbar-blur, none);
+  -webkit-backdrop-filter: var(--ds-topbar-blur, none);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Navigation rows. The current page is marked with aria-current="page". */
+@utility ds-nav-item {
+  border: 1px solid transparent;
+  border-radius: var(--ds-r-control, calc(var(--radius) - 2px));
+  corner-shape: var(--ds-corner, round);
+  color: var(--muted-foreground);
+  font-size: var(--ds-nav-size, 0.875rem);
+  font-weight: 500;
+  transition:
+    background-color var(--ds-dur-hover, 150ms) ease,
+    color var(--ds-dur-hover, 150ms) ease;
+  &:hover {
+    background-color: var(--ds-quiet-fill, var(--accent));
+    color: var(--foreground);
+  }
+  &[aria-current="page"] {
+    background-color: var(--ds-nav-active-bg, var(--accent));
+    border-color: var(--ds-nav-active-edge, transparent);
+    color: var(--ds-nav-active-fg, var(--foreground));
+  }
+}
+
+/* The product's mark: the one place the emphasis colour appears in chrome. */
+@utility ds-mark {
+  border-radius: var(--ds-r-control, calc(var(--radius) - 2px));
+  corner-shape: var(--ds-corner, round);
+  background-color: var(--ds-emphasis, var(--primary));
+  color: var(--ds-on-emphasis, var(--primary-foreground));
+  font-family: var(--ds-title-font, inherit);
+  font-weight: 600;
+}
+
+/* Type. The roles a block needs that shadcn has no name for. Blocks set
+   copy with ds-text and ds-small rather than text-sm / text-xs, because a
+   system may re-point Tailwind's steps (Skita draws at 110%). */
+@utility ds-text {
+  font-size: var(--ds-text-size, 0.875rem);
+  line-height: var(--ds-text-leading, 1.5);
+}
+@utility ds-small {
+  font-size: var(--ds-small-size, 0.8125rem);
+  line-height: var(--ds-small-leading, 1.45);
+}
+@utility ds-title {
+  font-family: var(--ds-title-font, inherit);
+  font-size: var(--ds-title-size, 1.5rem);
+  line-height: var(--ds-title-leading, 1.25);
+  letter-spacing: var(--ds-title-tracking, -0.01em);
+  font-weight: var(--ds-title-weight, 600);
+  text-transform: var(--ds-title-case, none);
+}
+@utility ds-subtitle {
+  font-size: var(--ds-subtitle-size, 0.875rem);
+  line-height: var(--ds-subtitle-leading, 1.5);
+  color: var(--muted-foreground);
+}
+@utility ds-stat {
+  font-family: var(--ds-stat-font, var(--ds-title-font, inherit));
+  font-size: var(--ds-stat-size, 1.875rem);
+  line-height: var(--ds-stat-leading, 1.2);
+  letter-spacing: var(--ds-stat-tracking, -0.02em);
+  font-weight: var(--ds-stat-weight, 600);
+  font-variant-numeric: tabular-nums;
+}
+/* Data about the content: KPI labels, group headings, column captions. */
+@utility ds-label {
+  font-family: var(--ds-label-font, inherit);
+  font-size: var(--ds-label-size, 0.6875rem);
+  line-height: var(--ds-label-leading, 1.3);
+  letter-spacing: var(--ds-label-tracking, 0.06em);
+  font-weight: var(--ds-label-weight, 500);
+  text-transform: var(--ds-label-case, uppercase);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-label-color, var(--muted-foreground));
+}
+/* A small value: timestamps, IDs, amounts, lengths. */
+@utility ds-meta {
+  font-family: var(--ds-meta-font, inherit);
+  font-size: var(--ds-meta-size, 0.75rem);
+  letter-spacing: var(--ds-meta-tracking, 0);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-meta-color, var(--muted-foreground));
+}
+@utility ds-link {
+  color: var(--ds-ink, var(--primary));
+  font-weight: 500;
+  text-underline-offset: 3px;
+  &:hover {
+    text-decoration-line: underline;
+  }
+}
+@utility ds-ink {
+  color: var(--ds-ink, var(--primary));
+}
+
+/* Surfaces a block draws itself (a KPI tile, a plan, an empty state). */
+@utility ds-tile {
+  border: 1px solid var(--ds-surface-edge, var(--border));
+  border-radius: var(--ds-r-surface, var(--radius));
+  corner-shape: var(--ds-corner, round);
+  background-color: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--ds-surface-shadow, none);
+}
+/* The one emphasised surface a view gets. Labels and meta inside it take
+   the label colour, so ds-label and ds-meta read on the fill. */
+@utility ds-tile-emphasis {
+  border: 1px solid transparent;
+  border-radius: var(--ds-r-surface, var(--radius));
+  corner-shape: var(--ds-corner, round);
+  background-color: var(--ds-emphasis, var(--primary));
+  color: var(--ds-on-emphasis, var(--primary-foreground));
+  box-shadow: var(--ds-emphasis-shadow, none);
+  --ds-label-color: currentColor;
+  --ds-meta-color: currentColor;
+  --muted-foreground: color-mix(in oklab, currentColor 75%, transparent);
+}
+/* An icon in a wash of the action colour. */
+@utility ds-well {
+  border-radius: var(--ds-r-control, calc(var(--radius) - 2px));
+  corner-shape: var(--ds-corner, round);
+  background-color: var(--ds-ink-tint, var(--muted));
+  color: var(--ds-ink, var(--primary));
+}
+/* A row or card that highlights on hover with the system's quiet fill. */
+@utility ds-hover {
+  transition: background-color var(--ds-dur-hover, 150ms) ease;
+  &:hover {
+    background-color: var(--ds-quiet-fill, var(--accent));
+  }
+}
+/* </block-contract> ------------------------------------------------------- */
+
 @media (prefers-reduced-motion: reduce) {
   .ds-cueit *,
   .ds-cueit *::before,

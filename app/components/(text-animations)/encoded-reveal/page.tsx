@@ -1,5 +1,8 @@
 import EncodedReveal from "@/packages/encoded-reveal/encoded-reveal";
 import { ComponentDoc } from "@/components/docs/component-doc";
+import { componentMetadata } from "@/lib/seo";
+
+export const metadata = componentMetadata("encoded-reveal");
 
 export default function Page() {
   return (
@@ -11,6 +14,8 @@ export default function Page() {
             Be mysterious - Be awesome
           </EncodedReveal>
         }
-        scale={0}      />    </>
+        scale={0}
+      />
+    </>
   );
 }

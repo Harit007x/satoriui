@@ -1,6 +1,36 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import { MotionConfigContext } from "motion/react";
+import React, { useEffect, useRef, useSyncExternalStore, useContext } from "react";
+
+/**
+ * "user" (the default) follows a surrounding <MotionConfig reducedMotion>,
+ * then the visitor's "reduce motion" device setting. "always" and "never"
+ * force the calm or the full version.
+ */
+export type ReducedMotion = "user" | "always" | "never";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+// The prop wins, then MotionConfig, then the device setting. The device is
+// read as "no" while server rendering, so hydration always matches.
+function useShouldReduceMotion(mode: ReducedMotion = "user") {
+  const device = useSyncExternalStore(
+    subscribeToReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+  const config = useContext(MotionConfigContext).reducedMotion;
+  if (mode !== "user") return mode === "always";
+  if (config === "always" || config === "never") return config === "always";
+  return device;
+}
 
 interface FluidRenderProps {
   color1?: [number, number, number];
@@ -12,6 +42,8 @@ interface FluidRenderProps {
   elevation?: number;
   glossiness?: number;
   className?: string;
+  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  reducedMotion?: ReducedMotion;
 }
 
 interface UniformLocations {
@@ -37,11 +69,25 @@ const FluidRender: React.FC<FluidRenderProps> = ({
   elevation = 0,
   glossiness = 53,
   className = "",
+  reducedMotion = "user",
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationRef = useRef<number>(0);
   const glRef = useRef<WebGLRenderingContext | null>(null);
   const programRef = useRef<WebGLProgram | null>(null);
+  // Reduced motion paints one still frame (repainted on resize) instead of a loop.
+  const reduce = useShouldReduceMotion(reducedMotion);
+
+  // The frame loop reads the latest props from here, so a new colour array on
+  // each parent render no longer tears down and recompiles the WebGL program.
+  const settings = { color1, color2, backgroundColor, speed, complexity, scale, elevation, glossiness };
+  const settingsRef = useRef(settings);
+  const repaintRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    settingsRef.current = settings;
+    // A still (reduced-motion) frame has no loop to pick changes up.
+    repaintRef.current();
+  });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -232,7 +278,15 @@ const FluidRender: React.FC<FluidRenderProps> = ({
       canvas.width = Math.max(1, Math.round(w * dpr));
       canvas.height = Math.max(1, Math.round(h * dpr));
       gl.viewport(0, 0, canvas.width, canvas.height);
+      // Resizing clears the canvas, so a still frame has to be painted again.
+      repaintRef.current();
     };
+
+    const paintOnce = () => {
+      cancelAnimationFrame(animationRef.current);
+      animationRef.current = requestAnimationFrame(() => draw());
+    };
+    repaintRef.current = reduce ? paintOnce : () => {};
 
     window.addEventListener("resize", resize);
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
@@ -244,10 +298,13 @@ const FluidRender: React.FC<FluidRenderProps> = ({
     // Animation loop
     const draw = () => {
       if (!gl || !prog) return;
+      const { color1, color2, backgroundColor, speed, complexity, scale, elevation, glossiness } =
+        settingsRef.current;
 
       // Update uniforms
       if (loc.res) gl.uniform2f(loc.res, canvas.width, canvas.height);
-      if (loc.time) gl.uniform1f(loc.time, (Date.now() - t0) * 0.001);
+      if (loc.time)
+        gl.uniform1f(loc.time, reduce ? 0 : (Date.now() - t0) * 0.001);
       if (loc.c1) gl.uniform3fv(loc.c1, color1);
       if (loc.c2) gl.uniform3fv(loc.c2, color2);
       if (loc.bg) gl.uniform3fv(loc.bg, backgroundColor);
@@ -259,13 +316,14 @@ const FluidRender: React.FC<FluidRenderProps> = ({
 
       gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-      animationRef.current = requestAnimationFrame(draw);
+      if (!reduce) animationRef.current = requestAnimationFrame(draw);
     };
 
     draw();
 
     // Cleanup
     return () => {
+      repaintRef.current = () => {};
       window.removeEventListener("resize", resize);
       observer?.disconnect();
       if (animationRef.current) {
@@ -280,20 +338,12 @@ const FluidRender: React.FC<FluidRenderProps> = ({
         gl.deleteBuffer(buffer);
       }
     };
-  }, [
-    color1,
-    color2,
-    backgroundColor,
-    speed,
-    complexity,
-    scale,
-    elevation,
-    glossiness,
-  ]);
+  }, [reduce]);
 
   return (
     <canvas
       ref={canvasRef}
+      aria-hidden="true"
       className={`block w-full h-full ${className}`}
       style={{ background: "transparent" }}
     />

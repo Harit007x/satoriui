@@ -21,8 +21,6 @@ import {
   Store,
   Layers,
   Infinity,
-  Link as LinkIcon,
-  Code as CodeIcon,
   Mail,
   Linkedin,
   Github
@@ -467,7 +465,7 @@ const ScalableWebApp: React.FC = () => {
                     Production-Focused Development
                   </h4>
                   <p className="text-sm text-zinc-300 leading-relaxed">
-                    We don't just build features — we build systems that work in
+                    We don&apos;t just build features — we build systems that work in
                     real-world conditions.
                   </p>
                 </div>
@@ -496,7 +494,7 @@ const ScalableWebApp: React.FC = () => {
                     Real Integration Experience
                   </h4>
                   <p className="text-sm text-zinc-300 leading-relaxed">
-                    We've worked with payment systems, QR flows, and POS
+                    We&apos;ve worked with payment systems, QR flows, and POS
                     integrations.
                   </p>
                 </div>
@@ -665,10 +663,10 @@ const ScalableWebApp: React.FC = () => {
         ></div>
         <div className="max-w-3xl mx-auto text-center relative z-10">
           <h2 className="text-4xl md:text-5xl font-semibold tracking-tighter text-zinc-50 mb-6">
-            Let's Build Something Powerful
+            Let&apos;s Build Something Powerful
           </h2>
           <p className="text-base text-zinc-200 mb-10">
-            Have an idea or need to scale your product? Let's talk and make it
+            Have an idea or need to scale your product? Let&apos;s talk and make it
             happen.
           </p>
           <div className="flex flex-col sm:flex-row justify-center gap-4">

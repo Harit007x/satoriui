@@ -6,6 +6,7 @@ import { DESIGN_SYSTEMS, getDesignSystem } from "@/design-systems";
 import { DESIGN_SYSTEM_DEMOS, DESIGN_SYSTEM_HERO } from "@/design-systems/demos";
 import { readDesignSystemFile } from "@/lib/design-systems";
 import { GITHUB_URL } from "@/utils/constants";
+import { pageMetadata } from "@/lib/seo";
 import { Icons } from "@/components/icons";
 import { CodeView } from "@/components/docs/code-view";
 import { CopyButton } from "@/components/docs/copy-button";
@@ -26,7 +27,12 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { slug } = await params;
   const ds = getDesignSystem(slug);
   if (!ds) return {};
-  return { title: `${ds.title} design system`, description: ds.description };
+  return pageMetadata({
+    title: `${ds.title}: a design system for shadcn/ui`,
+    description: ds.description,
+    path: `/design-systems/${ds.slug}`,
+    og: `ds-${ds.slug}`,
+  });
 }
 
 export default async function DesignSystemPage({ params }: { params: Promise<Params> }) {

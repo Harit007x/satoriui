@@ -3,7 +3,8 @@ import { SideNavbar, SideNavItem } from "./types";
 const prefix = "/components";
 
 export const SITE_NAME = "Satori UI";
-export const SITE_URL = "https://satoriui.site";
+/** The host the site is served from (the bare domain redirects here). */
+export const SITE_URL = "https://www.satoriui.site";
 export const GITHUB_URL = "https://github.com/Harit007x/satoriui";
 /** Remote MCP endpoint served by app/mcp/route.ts. */
 export const MCP_URL = `${SITE_URL}/mcp`;
@@ -11,12 +12,16 @@ export const MCP_URL = `${SITE_URL}/mcp`;
 export const GettingStartedNav: SideNavItem[] = [
   { title: "Introduction", path: prefix },
   { title: "MCP Server", path: `${prefix}/mcp` },
+  { title: "Changelog", path: "/changelog" },
 ];
 
 export const DesignSystemsNav: SideNavItem[] = [
   { title: "Overview", path: "/design-systems" },
   { title: "Cueit", name: "cueit", path: "/design-systems/cueit", badge: "new" },
   { title: "Skita", name: "skita", path: "/design-systems/skita", badge: "new" },
+  { title: "Folio", name: "folio", path: "/design-systems/folio", badge: "new" },
+  { title: "Blocks", path: "/design-systems/blocks", badge: "new" },
+  { title: "Generator", path: "/design-systems/generator", badge: "new" },
 ];
 
 export const ComponentsNavbar: SideNavbar[] = [
@@ -33,7 +38,6 @@ export const ComponentsNavbar: SideNavbar[] = [
     slug: "showcases",
     items: [
       { title: "Keyboard UI", name: "keyboard", path: `${prefix}/keyboard-ui` },
-      { title: "Security Card", name: "security-card", path: `${prefix}/security-card` },
     ],
   },
   {

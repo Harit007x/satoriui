@@ -1,5 +1,36 @@
 "use client";
-import { motion } from "motion/react";
+import { useContext, useSyncExternalStore, type ComponentProps } from "react";
+import { MotionConfigContext, motion } from "motion/react";
+import { cn } from "@/lib/utils";
+
+/**
+ * "user" (the default) follows a surrounding <MotionConfig reducedMotion>,
+ * then the visitor's "reduce motion" device setting. "always" and "never"
+ * force the calm or the full version.
+ */
+export type ReducedMotion = "user" | "always" | "never";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+// The prop wins, then MotionConfig, then the device setting. The device is
+// read as "no" while server rendering, so hydration always matches.
+function useShouldReduceMotion(mode: ReducedMotion = "user") {
+  const device = useSyncExternalStore(
+    subscribeToReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+  const config = useContext(MotionConfigContext).reducedMotion;
+  if (mode !== "user") return mode === "always";
+  if (config === "always" || config === "never") return config === "always";
+  return device;
+}
 
 export type BeaconColor =
   | "green"
@@ -14,28 +45,44 @@ export type BeaconColor =
 
 export type RevealDirection = "up" | "down" | "left" | "right" | "none";
 export type BorderSize = "sm" | "md" | "lg" | "xl" | "full";
+export type BadgeSize = "sm" | "md" | "lg";
 
-export interface BeaconBadgeProps {
+export interface BeaconBadgeProps
+  extends Omit<
+    ComponentProps<typeof motion.div>,
+    "children" | "initial" | "animate" | "transition"
+  > {
   label?: string;
-  className?: string;
+  /** Colour of the beacon dot. @default "blue" */
+  beaconColor?: BeaconColor;
+  /** Whether the dot pings. @default true */
+  beaconPulses?: boolean;
+  /** @deprecated Misspelt; use `beaconColor`. */
   beconColor?: BeaconColor;
+  /** @deprecated Misspelt; use `beaconPulses`. */
   beconPulses?: boolean;
   speedReveal?: number;
   revealDirection?: RevealDirection;
   staticTheme?: "dark" | "light";
   border?: BorderSize;
+  /** Text and padding step. "md" is 11px text. @default "md" */
+  size?: BadgeSize;
+  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  reducedMotion?: ReducedMotion;
 }
 
-const colorMap: Record<BeaconColor, { light: string; dark: string }> = {
-  green: { light: "bg-emerald-500", dark: "bg-emerald-400" },
-  blue: { light: "bg-sky-500", dark: "bg-sky-400" },
-  purple: { light: "bg-purple-500", dark: "bg-purple-400" },
-  yellow: { light: "bg-yellow-500", dark: "bg-yellow-400" },
-  pink: { light: "bg-pink-500", dark: "bg-pink-400" },
-  orange: { light: "bg-orange-500", dark: "bg-orange-400" },
-  red: { light: "bg-red-500", dark: "bg-red-400" },
-  white: { light: "bg-zinc-200", dark: "bg-white" },
-  black: { light: "bg-black", dark: "bg-zinc-800" },
+// Whole class names only: Tailwind finds classes by reading the source, so a
+// class assembled at runtime (`dark:${x}`) would never be generated.
+const colorMap: Record<BeaconColor, { light: string; dark: string; auto: string }> = {
+  green: { light: "bg-emerald-500", dark: "bg-emerald-400", auto: "bg-emerald-500 dark:bg-emerald-400" },
+  blue: { light: "bg-sky-500", dark: "bg-sky-400", auto: "bg-sky-500 dark:bg-sky-400" },
+  purple: { light: "bg-purple-500", dark: "bg-purple-400", auto: "bg-purple-500 dark:bg-purple-400" },
+  yellow: { light: "bg-yellow-500", dark: "bg-yellow-400", auto: "bg-yellow-500 dark:bg-yellow-400" },
+  pink: { light: "bg-pink-500", dark: "bg-pink-400", auto: "bg-pink-500 dark:bg-pink-400" },
+  orange: { light: "bg-orange-500", dark: "bg-orange-400", auto: "bg-orange-500 dark:bg-orange-400" },
+  red: { light: "bg-red-500", dark: "bg-red-400", auto: "bg-red-500 dark:bg-red-400" },
+  white: { light: "bg-zinc-200", dark: "bg-white", auto: "bg-zinc-200 dark:bg-white" },
+  black: { light: "bg-black", dark: "bg-zinc-800", auto: "bg-black dark:bg-zinc-800" },
 };
 
 const borderMap: Record<BorderSize, string> = {
@@ -44,6 +91,12 @@ const borderMap: Record<BorderSize, string> = {
   lg: "rounded-lg",
   xl: "rounded-xl",
   full: "rounded-full",
+};
+
+const sizeMap: Record<BadgeSize, { badge: string; dot: string; text: string }> = {
+  sm: { badge: "gap-1.5 px-2.5 py-1", dot: "size-1.5", text: "text-[10px]" },
+  md: { badge: "gap-2 px-3 py-1.5", dot: "size-1.5", text: "text-[11px]" },
+  lg: { badge: "gap-2.5 px-4 py-2", dot: "size-2", text: "text-[13px]" },
 };
 
 const directionMap: Record<
@@ -60,15 +113,25 @@ const directionMap: Record<
 const BeaconBadge = ({
   label = "50+ Components Available",
   className,
-  beconColor = "blue",
-  beconPulses = true,
+  beaconColor,
+  beaconPulses,
+  beconColor,
+  beconPulses,
   speedReveal = 3,
   revealDirection = "up",
   staticTheme,
   border = "full",
+  size = "md",
+  reducedMotion = "user",
+  ...props
 }: BeaconBadgeProps) => {
-  const colorClass = colorMap[beconColor] || colorMap.blue;
-  const { initial, animate } = directionMap[revealDirection];
+  const color = beaconColor ?? beconColor ?? "blue";
+  const pulses = beaconPulses ?? beconPulses ?? true;
+  const colorClass = colorMap[color] || colorMap.blue;
+  // Reduced motion keeps the fade and drops the slide, the blur and the ping.
+  const reduce = useShouldReduceMotion(reducedMotion);
+  const { initial, animate } = directionMap[reduce ? "none" : revealDirection];
+  const sizes = sizeMap[size] ?? sizeMap.md;
 
   const themeClasses = {
     container:
@@ -88,7 +151,7 @@ const BeaconBadge = ({
         ? colorClass.dark
         : staticTheme === "light"
           ? colorClass.light
-          : `${colorClass.light} dark:${colorClass.dark}`,
+          : colorClass.auto,
   };
 
   return (
@@ -99,16 +162,27 @@ const BeaconBadge = ({
         duration: 0.5,
         ease: "easeOut",
       }}
-      className={`inline-flex items-center gap-2 px-3 py-1.5 border backdrop-blur-sm ${borderMap[border]} ${themeClasses.container} ${className || ""}`}
+      // One line, never wider than its parent: a long label truncates rather
+      // than wrapping (the letters are separate spans, so a wrap could land
+      // mid-word). The full label stays available on hover.
+      title={label}
+      className={cn(
+        "inline-flex max-w-full items-center border backdrop-blur-sm",
+        sizes.badge,
+        borderMap[border],
+        themeClasses.container,
+        className,
+      )}
+      {...props}
     >
-      <span className="relative flex h-1.5 w-1.5 shrink-0">
-        {beconPulses && (
+      <span className={cn("relative flex shrink-0", sizes.dot)}>
+        {pulses && (
           <span
-            className={`animate-ping absolute inline-flex h-full w-full rounded-full ${themeClasses.beacon} opacity-75`}
+            className={`${reduce ? "" : "animate-ping"} absolute inline-flex h-full w-full rounded-full ${themeClasses.beacon} opacity-75`}
           />
         )}
         <span
-          className={`relative inline-flex rounded-full h-1.5 w-1.5 ${themeClasses.beacon}`}
+          className={cn("relative inline-flex size-full rounded-full", themeClasses.beacon)}
         />
       </span>
       <motion.span
@@ -117,30 +191,37 @@ const BeaconBadge = ({
           visible: {
             opacity: 1,
             transition: {
-              staggerChildren: 0.03 / speedReveal,
+              staggerChildren: reduce ? 0 : 0.03 / speedReveal,
               delayChildren: 0.1,
             },
           },
         }}
         initial="hidden"
         animate="visible"
-        className={`text-[11px] tracking-widest uppercase font-medium ${themeClasses.text}`}
+        className={cn(
+          "min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-medium uppercase tracking-widest",
+          sizes.text,
+          themeClasses.text,
+        )}
       >
+        <span className="sr-only">{label}</span>
         {label.split("").map((char, index) => (
           <motion.span
             key={index}
             variants={{
-              hidden: { opacity: 0, filter: "blur(10px)", y: 5 },
+              hidden: reduce
+                ? { opacity: 0 }
+                : { opacity: 0, filter: "blur(10px)", y: 5 },
               visible: {
                 opacity: 1,
-                filter: "blur(0px)",
-                y: 0,
+                ...(reduce ? {} : { filter: "blur(0px)", y: 0 }),
                 transition: {
                   duration: 0.4,
                 },
               },
             }}
             className="inline-block"
+            aria-hidden="true"
           >
             {char === " " ? "\u00A0" : char}
           </motion.span>

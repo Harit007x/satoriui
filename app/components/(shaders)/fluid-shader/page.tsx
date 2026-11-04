@@ -1,5 +1,8 @@
 import FluidRender from "@/packages/fluid-shader/fluid-shader";
 import { ComponentDoc } from "@/components/docs/component-doc";
+import { componentMetadata } from "@/lib/seo";
+
+export const metadata = componentMetadata("fluid-shader");
 
 export default function Page() {
   return (

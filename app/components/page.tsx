@@ -3,14 +3,18 @@ import type { Metadata } from "next";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { ComponentsNavbar, COMPONENT_COUNT, GITHUB_URL } from "@/utils/constants";
 import { getRegistry } from "@/lib/registry";
+import { pageMetadata } from "@/lib/seo";
 import { McpCard } from "@/components/docs/mcp-card";
 import { CopyButton } from "@/components/docs/copy-button";
 import { Icons } from "@/components/icons";
 
-export const metadata: Metadata = {
-  title: "Components",
-  description: "Browse every Satori UI component: backgrounds, showcases, buttons, text animations and shaders.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Animated React components for shadcn/ui",
+  description:
+    "Every Satori UI component: interactive backgrounds, animated buttons, text animations and WebGL shaders for React, built with Tailwind CSS v4 and Motion. Free and open source.",
+  path: "/components",
+  og: "components",
+});
 
 export default function ComponentsHome() {
   const registry = getRegistry();

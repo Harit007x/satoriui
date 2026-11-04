@@ -1,20 +1,65 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { MotionConfigContext } from "motion/react";
+import {
+  useState,
+  useEffect,
+  useSyncExternalStore,
+  useContext,
+  type ComponentProps,
+} from "react";
+import { cn } from "@/lib/utils";
 
-interface KeyboardUIProps {
+/**
+ * "user" (the default) follows a surrounding <MotionConfig reducedMotion>,
+ * then the visitor's "reduce motion" device setting. "always" and "never"
+ * force the calm or the full version.
+ */
+export type ReducedMotion = "user" | "always" | "never";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+// The prop wins, then MotionConfig, then the device setting. The device is
+// read as "no" while server rendering, so hydration always matches.
+function useShouldReduceMotion(mode: ReducedMotion = "user") {
+  const device = useSyncExternalStore(
+    subscribeToReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+  const config = useContext(MotionConfigContext).reducedMotion;
+  if (mode !== "user") return mode === "always";
+  if (config === "always" || config === "never") return config === "always";
+  return device;
+}
+
+interface KeyboardUIProps extends ComponentProps<"div"> {
+  /** Type `animatedString` on the keys, on a loop. */
   keyAnimationToggle?: boolean;
   animatedString?: string;
+  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  reducedMotion?: ReducedMotion;
 }
 
 const KeyboardUI = ({
   keyAnimationToggle = false,
   animatedString = "SATORI UI",
+  reducedMotion = "user",
+  className,
+  ...props
 }: KeyboardUIProps) => {
   const [activeKey, setActiveKey] = useState<string | null>(null);
+  // The self-typing loop never ends, so reduced motion leaves the keys at rest.
+  const reduce = useShouldReduceMotion(reducedMotion);
 
   useEffect(() => {
-    if (!keyAnimationToggle || !animatedString) return;
+    if (!keyAnimationToggle || !animatedString || reduce) return;
 
     let isMounted = true;
     let currentIndex = 0;
@@ -48,7 +93,7 @@ const KeyboardUI = ({
       isMounted = false;
       clearTimeout(timeoutId);
     };
-  }, [keyAnimationToggle, animatedString]);
+  }, [keyAnimationToggle, animatedString, reduce]);
 
   const getKeyClass = (keyTrigger: string, baseClass: string) => {
     const isActive = activeKey === keyTrigger;
@@ -60,7 +105,13 @@ const KeyboardUI = ({
   };
 
   return (
-    <div className="w-[800px] max-w-4xl mx-auto px-2 sm:px-4">
+    // One labelled picture for screen readers, rather than 60 unlabelled keys.
+    <div
+      role="img"
+      aria-label="Keyboard"
+      className={cn("mx-auto w-full max-w-[800px] px-2 sm:px-4", className)}
+      {...props}
+    >
       <div className="w-full flex flex-col gap-1 sm:gap-2 md:gap-3 select-none">
         <div className="flex w-full gap-0.5 sm:gap-1 md:gap-2 h-8 sm:h-10 md:h-12">
           {[

@@ -35,7 +35,7 @@ function ScrollTracker({
   ...rest
 }: ScrollTrackerProps) {
   const { scrollYProgress } = useScroll({
-    container: targetContainer as any,
+    container: targetContainer,
   });
 
   const positionalClasses = cn(

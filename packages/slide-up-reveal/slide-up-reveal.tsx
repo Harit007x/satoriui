@@ -1,16 +1,48 @@
 "use client";
 
-import { AnimationOptions, motion } from "motion/react";
+import { MotionConfigContext, AnimationOptions, motion } from "motion/react";
 import {
   forwardRef,
   useCallback,
   useEffect,
   useImperativeHandle,
   useMemo,
+  useRef,
   useState,
+  useContext,
+  useSyncExternalStore,
 } from "react";
 
 import { cn } from "@/lib/utils";
+
+/**
+ * "user" (the default) follows a surrounding <MotionConfig reducedMotion>,
+ * then the visitor's "reduce motion" device setting. "always" and "never"
+ * force the calm or the full version.
+ */
+export type ReducedMotion = "user" | "always" | "never";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+// The prop wins, then MotionConfig, then the device setting. The device is
+// read as "no" while server rendering, so hydration always matches.
+function useShouldReduceMotion(mode: ReducedMotion = "user") {
+  const device = useSyncExternalStore(
+    subscribeToReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+  const config = useContext(MotionConfigContext).reducedMotion;
+  if (mode !== "user") return mode === "always";
+  if (config === "always" || config === "never") return config === "always";
+  return device;
+}
 
 interface SlideUpRevealProps {
   children: React.ReactNode;
@@ -27,6 +59,8 @@ interface SlideUpRevealProps {
   onComplete?: () => void;
   inView?: boolean;
   once?: boolean;
+  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  reducedMotion?: ReducedMotion;
 }
 
 export interface SlideUpRevealRef {
@@ -60,13 +94,19 @@ const SlideUpReveal = forwardRef<SlideUpRevealRef, SlideUpRevealProps>(
       onComplete,
       inView = false,
       once = true,
+      reducedMotion = "user",
       ...props
     },
     ref,
   ) => {
     const text =
       typeof children === "string" ? children : children?.toString() || "";
-    const [isAnimating, setIsAnimating] = useState(false);
+    // null until startAnimation() or reset() is called; until then autoStart
+    // decides. Derived during render, so the first paint is already right.
+    const [manual, setManual] = useState<boolean | null>(null);
+    const isAnimating = manual ?? (autoStart && !inView);
+    // Reduced motion fades the text in where it stands, with no slide and no stagger.
+    const reduce = useShouldReduceMotion(reducedMotion);
 
     const splitIntoCharacters = (text: string): string[] => {
       if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
@@ -112,33 +152,46 @@ const SlideUpReveal = forwardRef<SlideUpRevealRef, SlideUpRevealProps>(
       [elements, from, stagger, split],
     );
 
-    const startAnimation = useCallback(() => {
-      setIsAnimating(true);
-      onStart?.();
-    }, [onStart]);
+    const startAnimation = useCallback(() => setManual(true), []);
 
     useImperativeHandle(ref, () => ({
       startAnimation,
-      reset: () => setIsAnimating(false),
+      reset: () => setManual(false),
     }));
 
+    // onStart fires each time the reveal begins, however it was started.
+    const onStartRef = useRef(onStart);
     useEffect(() => {
-      if (autoStart && !inView) {
-        startAnimation();
-      }
-    }, [autoStart, inView, startAnimation]);
+      onStartRef.current = onStart;
+    });
+    useEffect(() => {
+      if (isAnimating) onStartRef.current?.();
+    }, [isAnimating]);
 
-    const variants = {
-      hidden: { y: "100%" },
-      visible: (i: number) => ({
-        y: 0,
-        transition: {
-          ...transition,
-          delay:
-            delay + ((transition?.delay as number) || 0) + getStaggerDelay(i),
-        },
-      }),
-    };
+    const variants = reduce
+      ? {
+          hidden: { opacity: 0 },
+          visible: {
+            opacity: 1,
+            transition: {
+              duration: 0.3,
+              delay: delay + ((transition?.delay as number) || 0),
+            },
+          },
+        }
+      : {
+          hidden: { y: "100%" },
+          visible: (i: number) => ({
+            y: 0,
+            transition: {
+              ...transition,
+              delay:
+                delay +
+                ((transition?.delay as number) || 0) +
+                getStaggerDelay(i),
+            },
+          }),
+        };
 
     return (
       <motion.span
@@ -152,10 +205,7 @@ const SlideUpReveal = forwardRef<SlideUpRevealRef, SlideUpRevealProps>(
         animate={inView ? undefined : isAnimating ? "visible" : "hidden"}
         viewport={{ once }}
         onAnimationStart={() => {
-          if (inView) {
-            setIsAnimating(true);
-            onStart?.();
-          }
+          if (inView) setManual(true);
         }}
         {...props}
       >

@@ -1,5 +1,8 @@
 import BeaconBadge from "@/packages/beacon-badge/beacon-badge";
 import { ComponentDoc } from "@/components/docs/component-doc";
+import { componentMetadata } from "@/lib/seo";
+
+export const metadata = componentMetadata("beacon-badge");
 
 export default function Page() {
   return (
@@ -8,12 +11,14 @@ export default function Page() {
         name="beacon-badge"
         preview={
           <div className="flex flex-col gap-4 items-center">
-            <BeaconBadge label="Live Updates" beconColor="green" />
-            <BeaconBadge label="System Alert" beconColor="red" revealDirection="right" />
-            <BeaconBadge label="New Components" beconColor="purple" />
-            <BeaconBadge label="Static Status" beconColor="white" />
+            <BeaconBadge label="Live Updates" beaconColor="green" />
+            <BeaconBadge label="System Alert" beaconColor="red" revealDirection="right" />
+            <BeaconBadge label="New Components" beaconColor="purple" />
+            <BeaconBadge label="Static Status" beaconColor="white" />
           </div>
         }
-        scale={1}      />    </>
+        scale={1}
+      />
+    </>
   );
 }

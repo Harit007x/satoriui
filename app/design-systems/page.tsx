@@ -1,14 +1,17 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, Layers, Paintbrush, PlusSquare } from "lucide-react";
+import { ArrowRight, Layers, LayoutTemplate, Paintbrush, PlusSquare, Wand2 } from "lucide-react";
 import { DESIGN_SYSTEMS } from "@/design-systems";
+import { pageMetadata } from "@/lib/seo";
 import { McpCard } from "@/components/docs/mcp-card";
 
-export const metadata: Metadata = {
-  title: "Design systems",
+export const metadata: Metadata = pageMetadata({
+  title: "Design systems for shadcn/ui",
   description:
-    "Complete design systems for Satori UI: a shadcn/ui foundation re-skinned by a single scoped stylesheet, plus the few components each system adds.",
-};
+    "Complete design systems for shadcn/ui: re-skin every component with one scoped stylesheet, plus the few components each system adds. Free, open source, one command to install.",
+  path: "/design-systems",
+  og: "design-systems",
+});
 
 const LAYERS = [
   {
@@ -122,6 +125,45 @@ export default function DesignSystemsHome() {
                     <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* Blocks and generator */}
+        <section className="mt-14">
+          <div className="mb-5 flex items-baseline gap-3">
+            <span className="font-mono text-[11px] text-muted-foreground/60">02</span>
+            <h2 className="text-xl font-semibold leading-none tracking-tight">Build with them</h2>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[
+              {
+                href: "/design-systems/blocks",
+                icon: LayoutTemplate,
+                title: "Blocks",
+                body: `Dashboards, tables, settings, sign-in, pricing and empty states. Each is written once and renders in ${DESIGN_SYSTEMS.map((d) => d.title).join(" or ")}: switch the system and the same screen changes.`,
+              },
+              {
+                href: "/design-systems/generator",
+                icon: Wand2,
+                title: "Generator",
+                body: "Pick a colour, corners, typefaces and density, and download a complete system of your own. Every block renders in it too.",
+              },
+            ].map(({ href, icon: Icon, title, body }) => (
+              <Link
+                key={href}
+                href={href}
+                className="group rounded-xl border bg-card p-5 transition-colors hover:border-foreground/20"
+              >
+                <span className="mb-3 inline-flex size-8 items-center justify-center rounded-md border bg-background text-muted-foreground">
+                  <Icon className="size-4" />
+                </span>
+                <h3 className="flex items-center gap-1.5 text-[15px] font-semibold tracking-tight">
+                  {title}
+                  <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{body}</p>
               </Link>
             ))}
           </div>

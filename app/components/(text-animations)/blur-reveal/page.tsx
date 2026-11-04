@@ -1,5 +1,8 @@
 import BlurReveal from "@/packages/blur-reveal/blur-reveal";
 import { ComponentDoc } from "@/components/docs/component-doc";
+import { componentMetadata } from "@/lib/seo";
+
+export const metadata = componentMetadata("blur-reveal");
 
 export default function Page() {
   return (
@@ -11,6 +14,8 @@ export default function Page() {
             The fog slowly faded away as the wind blew.
           </BlurReveal>
         }
-        scale={0}      />    </>
+        scale={0}
+      />
+    </>
   );
 }

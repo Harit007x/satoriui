@@ -1,7 +1,37 @@
 "use client";
 
-import React, { useEffect, useRef, useCallback } from "react";
+import { MotionConfigContext } from "motion/react";
+import React, { useEffect, useMemo, useRef, useCallback, useSyncExternalStore, useContext } from "react";
 import { cn } from "@/lib/utils";
+
+/**
+ * "user" (the default) follows a surrounding <MotionConfig reducedMotion>,
+ * then the visitor's "reduce motion" device setting. "always" and "never"
+ * force the calm or the full version.
+ */
+export type ReducedMotion = "user" | "always" | "never";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+// The prop wins, then MotionConfig, then the device setting. The device is
+// read as "no" while server rendering, so hydration always matches.
+function useShouldReduceMotion(mode: ReducedMotion = "user") {
+  const device = useSyncExternalStore(
+    subscribeToReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+  const config = useContext(MotionConfigContext).reducedMotion;
+  if (mode !== "user") return mode === "always";
+  if (config === "always" || config === "never") return config === "always";
+  return device;
+}
 
 interface Dot {
   homeX: number;
@@ -16,9 +46,52 @@ interface Ripple {
   y: number;
   radius: number;
   maxRadius: number;
+  /** Pixels per second, so the ring moves at the same pace at any frame rate. */
   speed: number;
   width: number;
   active: boolean;
+}
+
+// Sizes are tuned for a full-screen background. Smaller containers scale them
+// down so a card shows the same field of dots, not a few oversized ones.
+const GRID_SPACING = 45;
+const DOT_RADIUS = 1.5;
+const PUSH_RADIUS = 130;
+const MAX_PUSH_DISTANCE = 45;
+const SPIKE_LINE_OPACITY = 0.85;
+const SPIKE_LINE_WIDTH = 2.5;
+const RIPPLE_SPEED = 900; // px per second
+const RIPPLE_WIDTH = 120;
+const RIPPLE_PUSH = 40;
+
+/** Containers at least this tall (or wide) get the full-size grid. */
+const REFERENCE_SIZE = 720;
+const MIN_SCALE = 0.45;
+
+interface Metrics {
+  scale: number;
+  spacing: number;
+  push: number;
+  maxPush: number;
+  rippleSpeed: number;
+  rippleWidth: number;
+  ripplePush: number;
+  /** Dots, glows and lines shrink more gently than distances. */
+  stroke: number;
+}
+
+function getMetrics(w: number, h: number): Metrics {
+  const scale = Math.min(1, Math.max(MIN_SCALE, Math.min(w, h) / REFERENCE_SIZE));
+  return {
+    scale,
+    spacing: Math.max(18, GRID_SPACING * scale),
+    push: PUSH_RADIUS * scale,
+    maxPush: MAX_PUSH_DISTANCE * scale,
+    rippleSpeed: RIPPLE_SPEED * scale,
+    rippleWidth: RIPPLE_WIDTH * scale,
+    ripplePush: RIPPLE_PUSH * scale,
+    stroke: 0.6 + 0.4 * scale,
+  };
 }
 
 interface RepellingGridProps {
@@ -26,6 +99,33 @@ interface RepellingGridProps {
   className?: string;
   color?: string;
   brightness?: number; // Add brightness prop (0.5 to 2.0, default 1.0)
+  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  reducedMotion?: ReducedMotion;
+}
+
+/**
+ * The grid invites rapid clicking (each click is a ripple), which the browser
+ * reads as a double or triple click and answers by selecting text. Cancel
+ * that, but leave drag-selection and form fields alone.
+ */
+function preventMultiClickSelect(e: React.MouseEvent) {
+  if (e.detail < 2) return;
+  const target = e.target as HTMLElement;
+  if (target.closest("input, textarea, select, [contenteditable='true']")) return;
+  e.preventDefault();
+}
+
+function parseColor(hexColor: string) {
+  const fallback = { r: 74, g: 158, b: 255 };
+  const clean = hexColor.replace("#", "");
+  const full =
+    clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean;
+  if (!/^[0-9a-f]{6}$/i.test(full)) return fallback;
+  return {
+    r: parseInt(full.slice(0, 2), 16),
+    g: parseInt(full.slice(2, 4), 16),
+    b: parseInt(full.slice(4, 6), 16),
+  };
 }
 
 const RepellingGrid: React.FC<RepellingGridProps> = ({
@@ -33,6 +133,7 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
   className = "",
   color = "#ffffff",
   brightness = 1.0,
+  reducedMotion = "user",
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dotsRef = useRef<Dot[]>([]);
@@ -40,15 +141,18 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
   const animFrameRef = useRef<number>(0);
   const mouseRef = useRef({ x: -9999, y: -9999, active: false });
   const containerRef = useRef<HTMLDivElement>(null);
+  /** Size in CSS pixels, and the metrics derived from it. */
+  const sizeRef = useRef<{ w: number; h: number; m: Metrics }>({
+    w: 0,
+    h: 0,
+    m: getMetrics(REFERENCE_SIZE, REFERENCE_SIZE),
+  });
+  // Reduced motion: dots still part around the pointer, but they move there
+  // directly instead of drifting, and clicks send out no ripples.
+  const reduce = useShouldReduceMotion(reducedMotion);
 
-  // --- Tuning constants ---
-  const GRID_SPACING = 45;
-  const DOT_RADIUS = 1.5;
-  const PUSH_RADIUS = 130;
-  const SPIKE_RADIUS = 130;
-  const MAX_PUSH_DISTANCE = 45;
-  const SPIKE_LINE_OPACITY = 0.85;
-  const SPIKE_LINE_WIDTH = 2.5;
+  // Memoised so a parent re-render doesn't restart the animation loop.
+  const rgb = useMemo(() => parseColor(color), [color]);
 
   // Brightness multiplier for dot opacity
   const BASE_DOT_OPACITY_MIN = 0.08 * brightness;
@@ -57,52 +161,23 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
   const RIPPLE_OPACITY_MULTIPLIER = 0.6 * brightness;
   const GLOW_OPACITY_MULTIPLIER = 0.4 * brightness;
 
-  const getRGBValues = (hexColor: string) => {
-    const defaultRGB = { r: 74, g: 158, b: 255 };
-
-    try {
-      const cleanHex = hexColor.replace("#", "");
-
-      if (cleanHex.length === 3) {
-        const r = parseInt(cleanHex[0] + cleanHex[0], 16);
-        const g = parseInt(cleanHex[1] + cleanHex[1], 16);
-        const b = parseInt(cleanHex[2] + cleanHex[2], 16);
-        return { r, g, b };
-      }
-
-      if (cleanHex.length === 6) {
-        const r = parseInt(cleanHex.substring(0, 2), 16);
-        const g = parseInt(cleanHex.substring(2, 4), 16);
-        const b = parseInt(cleanHex.substring(4, 6), 16);
-        return { r, g, b };
-      }
-    } catch (error) {
-      console.error("Error parsing color:", error);
-    }
-
-    return defaultRGB;
-  };
-
-  const rgb = getRGBValues(color);
-
   const initDots = useCallback(
-    (width: number, height: number) => {
+    (width: number, height: number, spacing: number) => {
       const dots: Dot[] = [];
-      const cols = Math.ceil(width / GRID_SPACING) + 2;
-      const rows = Math.ceil(height / GRID_SPACING) + 2;
-      const offsetX = (width % GRID_SPACING) / 2;
-      const offsetY = (height % GRID_SPACING) / 2;
+      const cols = Math.ceil(width / spacing) + 2;
+      const rows = Math.ceil(height / spacing) + 2;
+      const offsetX = (width % spacing) / 2;
+      const offsetY = (height % spacing) / 2;
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          const x = offsetX + c * GRID_SPACING;
-          const y = offsetY + r * GRID_SPACING;
+          const x = offsetX + c * spacing;
+          const y = offsetY + r * spacing;
           dots.push({
             homeX: x,
             homeY: y,
             x,
             y,
-            // Use brightness-adjusted base opacity
             baseOpacity:
               BASE_DOT_OPACITY_MIN +
               Math.random() * (BASE_DOT_OPACITY_MAX - BASE_DOT_OPACITY_MIN),
@@ -144,20 +219,20 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
 
   const handleContainerClick = useCallback((e: React.MouseEvent) => {
     const container = containerRef.current;
-    const canvas = canvasRef.current;
-    if (!container || !canvas) return;
+    if (!container || reduce) return;
 
     const rect = container.getBoundingClientRect();
+    const { w, h, m } = sizeRef.current;
     ripplesRef.current.push({
       x: e.clientX - rect.left,
       y: e.clientY - rect.top,
       radius: 0,
-      maxRadius: Math.max(canvas.width, canvas.height) * 1.5,
-      speed: 15,
-      width: 120,
+      maxRadius: Math.max(w, h) * 1.5,
+      speed: m.rippleSpeed,
+      width: m.rippleWidth,
       active: true,
     });
-  }, []);
+  }, [reduce]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -165,13 +240,23 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    let dpr = 1;
+
     // Size the canvas to its container so the grid can be used as a contained
-    // section background, not only full screen.
+    // section background, not only full screen. The backing store follows the
+    // screen's pixel density; drawing happens in CSS pixels.
     const resize = () => {
       const rect = canvas.parentElement?.getBoundingClientRect();
-      canvas.width = Math.max(1, Math.round(rect?.width ?? window.innerWidth));
-      canvas.height = Math.max(1, Math.round(rect?.height ?? window.innerHeight));
-      initDots(canvas.width, canvas.height);
+      const w = Math.max(1, Math.round(rect?.width ?? window.innerWidth));
+      const h = Math.max(1, Math.round(rect?.height ?? window.innerHeight));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      const m = getMetrics(w, h);
+      sizeRef.current = { w, h, m };
+      initDots(w, h, m.spacing);
     };
 
     resize();
@@ -182,20 +267,27 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
         : null;
     if (canvas.parentElement) observer?.observe(canvas.parentElement);
 
-    const draw = () => {
-      const W = canvas.width;
-      const H = canvas.height;
+    let last = performance.now();
+
+    const draw = (now: number) => {
+      // Clamp the step so a backgrounded tab doesn't fire a ripple across the
+      // whole grid in one frame when it comes back.
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      const { w: W, h: H, m } = sizeRef.current;
       const mouse = mouseRef.current;
       const mx = mouse.x;
       const my = mouse.y;
 
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, W, H);
 
       // --- Update ripples ---
       ripplesRef.current.forEach((ripple) => {
-        ripple.radius += ripple.speed;
+        ripple.radius += ripple.speed * dt;
         if (ripple.radius > ripple.maxRadius) {
           ripple.active = false;
         }
@@ -222,9 +314,9 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
         let targetY = dot.homeY;
         let push = 0;
 
-        if (dist < PUSH_RADIUS && dist > 0) {
-          push = Math.pow(1 - dist / PUSH_RADIUS, 1.5);
-          const pushAmount = push * MAX_PUSH_DISTANCE;
+        if (dist < m.push && dist > 0) {
+          push = Math.pow(1 - dist / m.push, 1.5);
+          const pushAmount = push * m.maxPush;
           const nx = dx / dist;
           const ny = dy / dist;
           targetX = dot.homeX + nx * pushAmount;
@@ -240,7 +332,7 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
           const ringDist = Math.abs(rDist - ripple.radius);
           if (ringDist < ripple.width && rDist > 0) {
             const pushForce = Math.pow(1 - ringDist / ripple.width, 2);
-            const pushAmount = pushForce * 40;
+            const pushAmount = pushForce * m.ripplePush;
             const nx = rdx / rDist;
             const ny = rdy / rDist;
             targetX += nx * pushAmount;
@@ -252,8 +344,9 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
           }
         });
 
-        dot.x += (targetX - dot.x) * 0.15;
-        dot.y += (targetY - dot.y) * 0.15;
+        const ease = reduce ? 1 : 0.15;
+        dot.x += (targetX - dot.x) * ease;
+        dot.y += (targetY - dot.y) * ease;
 
         return { dot, dist, drawX: dot.x, drawY: dot.y, push, rippleGlow };
       });
@@ -261,12 +354,12 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
       // --- Draw spike lines ---
       if (mouse.active) {
         ctx.lineCap = "round";
-        ctx.lineWidth = SPIKE_LINE_WIDTH;
+        ctx.lineWidth = SPIKE_LINE_WIDTH * m.stroke;
 
         infos.forEach(({ drawX, drawY, dist }) => {
-          if (dist < SPIKE_RADIUS) {
+          if (dist < m.push) {
             const alpha =
-              Math.pow(1 - dist / SPIKE_RADIUS, 1.5) *
+              Math.pow(1 - dist / m.push, 1.5) *
               SPIKE_LINE_OPACITY *
               brightness;
             ctx.strokeStyle = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
@@ -285,12 +378,12 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
           1,
           dot.baseOpacity + push * PUSH_OPACITY_MULTIPLIER + rippleGlow,
         );
-        const r = DOT_RADIUS + push * 1.5 + rippleGlow * 1.5;
+        const r = (DOT_RADIUS + push * 1.5 + rippleGlow * 1.5) * m.stroke;
 
         // Soft glow halo with brightness adjustment
         const glowAmount = Math.max(push, rippleGlow);
         if (glowAmount > 0.01) {
-          const glowR = r + glowAmount * 12;
+          const glowR = r + glowAmount * 12 * m.stroke;
           const glow = ctx.createRadialGradient(
             drawX,
             drawY,
@@ -318,20 +411,21 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
 
       // --- Cursor center glow with brightness adjustment ---
       if (mouse.active) {
-        const bloom = ctx.createRadialGradient(mx, my, 0, mx, my, 30);
+        const bloomR = 30 * m.stroke;
+        const bloom = ctx.createRadialGradient(mx, my, 0, mx, my, bloomR);
         bloom.addColorStop(
           0,
           `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${0.15 * brightness})`,
         );
         bloom.addColorStop(1, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0)`);
         ctx.beginPath();
-        ctx.arc(mx, my, 30, 0, Math.PI * 2);
+        ctx.arc(mx, my, bloomR, 0, Math.PI * 2);
         ctx.fillStyle = bloom;
         ctx.fill();
 
         ctx.beginPath();
-        ctx.arc(mx, my, 2, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${1 * brightness})`;
+        ctx.arc(mx, my, 2 * m.stroke, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${Math.min(1, brightness)})`;
         ctx.fill();
       }
 
@@ -349,6 +443,7 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
     initDots,
     rgb,
     brightness,
+    reduce,
     PUSH_OPACITY_MULTIPLIER,
     RIPPLE_OPACITY_MULTIPLIER,
     GLOW_OPACITY_MULTIPLIER,
@@ -360,9 +455,11 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
       className={cn("relative w-full h-screen bg-black overflow-hidden", className)}
       onMouseMove={handleContainerMouseMove}
       onMouseLeave={handleContainerMouseLeave}
+      onMouseDown={preventMultiClickSelect}
       onClick={handleContainerClick}
     >
       <canvas
+        aria-hidden="true"
         ref={canvasRef}
         className="absolute inset-0 pointer-events-none"
         style={{ display: "block" }}

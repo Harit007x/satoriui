@@ -5,6 +5,7 @@
    foundation in components/ui. See design-systems/README.md. */
 @import "../design-systems/cueit/cueit.css";
 @import "../design-systems/skita/skita.css";
+@import "../design-systems/folio/folio.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -345,5 +346,20 @@
 
   .eyebrow {
     @apply font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground;
+  }
+}
+
+/* Home page surfaces: hatched and dotted fills for preview wells. */
+@layer utilities {
+  .hatch-fill {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      color-mix(in oklch, var(--foreground) 7%, transparent) 0 1px,
+      transparent 1px 7px
+    );
+  }
+  .dot-fill {
+    background-image: radial-gradient(var(--dots) 1px, transparent 1px);
+    background-size: 14px 14px;
   }
 }

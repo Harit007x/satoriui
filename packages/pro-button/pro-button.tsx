@@ -1,22 +1,60 @@
 "use client";
 
+import { MotionConfigContext } from "motion/react";
 import { cn } from "@/lib/utils";
-import { useState, useEffect } from "react";
+import {
+  useState,
+  useEffect,
+  useSyncExternalStore,
+  useContext,
+  type ComponentProps,
+} from "react";
+
+/**
+ * "user" (the default) follows a surrounding <MotionConfig reducedMotion>,
+ * then the visitor's "reduce motion" device setting. "always" and "never"
+ * force the calm or the full version.
+ */
+export type ReducedMotion = "user" | "always" | "never";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+// The prop wins, then MotionConfig, then the device setting. The device is
+// read as "no" while server rendering, so hydration always matches.
+function useShouldReduceMotion(mode: ReducedMotion = "user") {
+  const device = useSyncExternalStore(
+    subscribeToReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+  const config = useContext(MotionConfigContext).reducedMotion;
+  if (mode !== "user") return mode === "always";
+  if (config === "always" || config === "never") return config === "always";
+  return device;
+}
 
 type PixelColor = "emerald" | "sky" | "rose";
 type ButtonSize = "xs" | "sm" | "md" | "lg";
 
-interface ProButtonProps {
+interface ProButtonProps extends ComponentProps<"button"> {
+  /** Label. `children` takes precedence when both are given. */
   text?: string;
-  className?: string;
   pixelColor?: PixelColor;
   size?: ButtonSize;
-  onClick?: () => void;
+  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  reducedMotion?: ReducedMotion;
 }
 
 interface BoxProps {
   pixelColor: PixelColor;
   size: ButtonSize;
+  reduce: boolean;
 }
 
 const colorMap: Record<PixelColor, string> = {
@@ -25,50 +63,49 @@ const colorMap: Record<PixelColor, string> = {
   emerald: "bg-gradient-to-b from-emerald-600 to-emerald-700",
 };
 
+// One fixed size per step. These used to grow at the sm and lg viewport
+// breakpoints, which made a "sm" button desktop-large even inside a small
+// card; a button's size should come from its prop, not the screen.
 const sizeConfig = {
   xs: {
-    button:
-      "rounded-[8px] sm:rounded-[10px] lg:rounded-[12px] py-0.5 sm:py-0.5 lg:py-1 pl-0.5 sm:pl-0.5 lg:pl-1 pr-3 sm:pr-4 lg:pr-5 gap-1.5 sm:gap-2 lg:gap-3",
-    text: "text-[10px] sm:text-[12px] lg:text-[14px]",
-    box: "w-6 h-6 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-[4px] sm:rounded-[6px] lg:rounded-[8px]",
-    pixel: "w-[2px] h-[2px] sm:w-[3px] sm:h-[3px] lg:w-[3px] lg:h-[3px]",
-    gridGap: "gap-[1px] sm:gap-[1px] lg:gap-[2px]",
+    button: "rounded-[10px] py-0.5 pl-0.5 pr-4 gap-2",
+    text: "text-[12px]",
+    box: "size-8 rounded-[6px]",
+    pixel: "size-[3px]",
+    gridGap: "gap-[1px]",
     shadow:
       "shadow-[inset_0_1px_2px_rgba(0,0,0,0.2),0_8px_10px_-5px_rgba(0,0,0,0.1),0_4px_4px_-5px_rgba(0,0,0,0.04)]",
     boxShadow:
       "shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_4px_6px_rgba(0,0,0,0.35)]",
   },
   sm: {
-    button:
-      "rounded-[12px] sm:rounded-[14px] lg:rounded-[16px] py-1 sm:py-1 lg:py-1.5 pl-1 sm:pl-1 lg:pl-1.5 pr-4 sm:pr-5 lg:pr-6 gap-2 sm:gap-3 lg:gap-4",
-    text: "text-[12px] sm:text-[14px] lg:text-[16px]",
-    box: "w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 rounded-[6px] sm:rounded-[8px] lg:rounded-[10px]",
-    pixel: "w-[3px] h-[3px] sm:w-[4px] sm:h-[4px] lg:w-[4px] lg:h-[4px]",
-    gridGap: "gap-[2px] sm:gap-[2px] lg:gap-[3px]",
+    button: "rounded-[14px] py-1 pl-1 pr-5 gap-3",
+    text: "text-[14px]",
+    box: "size-10 rounded-[8px]",
+    pixel: "size-[4px]",
+    gridGap: "gap-[2px]",
     shadow:
       "shadow-[inset_0_2px_4px_rgba(0,0,0,0.2),0_16px_20px_-5px_rgba(0,0,0,0.1),0_8px_8px_-5px_rgba(0,0,0,0.04)]",
     boxShadow:
       "shadow-[inset_0_2px_2px_rgba(255,255,255,0.5),0_8px_12px_rgba(0,0,0,0.35)]",
   },
   md: {
-    button:
-      "rounded-[16px] sm:rounded-[18px] lg:rounded-[20px] py-1 sm:py-1.5 lg:py-1.5 pl-1 sm:pl-1.5 lg:pl-1.5 pr-6 sm:pr-8 lg:pr-10 gap-4 sm:gap-6 lg:gap-8",
-    text: "text-[16px] sm:text-[18px] lg:text-[22px]",
-    box: "w-10 h-10 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-[8px] sm:rounded-[12px] lg:rounded-[14px]",
-    pixel: "w-[4px] h-[4px] sm:w-[4px] sm:h-[4px] lg:w-[5px] lg:h-[5px]",
-    gridGap: "gap-[2px] sm:gap-[3px] lg:gap-[4px]",
+    button: "rounded-[18px] py-1.5 pl-1.5 pr-8 gap-6",
+    text: "text-[18px]",
+    box: "size-14 rounded-[12px]",
+    pixel: "size-[4px]",
+    gridGap: "gap-[3px]",
     shadow:
       "shadow-[inset_0_2px_4px_rgba(0,0,0,0.2),0_20px_25px_-5px_rgba(0,0,0,0.1),0_10px_10px_-5px_rgba(0,0,0,0.04)]",
     boxShadow:
       "shadow-[inset_0_2px_2px_rgba(255,255,255,0.5),0_10px_16px_rgba(0,0,0,0.35)]",
   },
   lg: {
-    button:
-      "rounded-[20px] sm:rounded-[24px] lg:rounded-[28px] py-1.5 sm:py-2 lg:py-2 pl-1.5 sm:pl-2 lg:pl-2 pr-8 sm:pr-10 lg:pr-14 gap-6 sm:gap-8 lg:gap-10",
-    text: "text-[22px] sm:text-[26px] lg:text-[32px]",
-    box: "w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-[14px] sm:rounded-[18px] lg:rounded-[20px]",
-    pixel: "w-[5px] h-[5px] sm:w-[6px] sm:h-[6px] lg:w-[7px] lg:h-[7px]",
-    gridGap: "gap-[4px] sm:gap-[5px] lg:gap-[6px]",
+    button: "rounded-[24px] py-2 pl-2 pr-10 gap-8",
+    text: "text-[26px]",
+    box: "size-20 rounded-[18px]",
+    pixel: "size-[6px]",
+    gridGap: "gap-[5px]",
     shadow:
       "shadow-[inset_0_3px_6px_rgba(0,0,0,0.25),0_25px_30px_-5px_rgba(0,0,0,0.15),0_12px_12px_-5px_rgba(0,0,0,0.06)]",
     boxShadow:
@@ -81,39 +118,47 @@ const ProButton = ({
   className,
   pixelColor = "sky",
   size = "sm",
-  onClick,
+  reducedMotion = "user",
+  children,
+  type = "button",
+  ...props
 }: ProButtonProps) => {
   const s = sizeConfig[size];
+  // Reduced motion parks the arrow centred in the box instead of looping it.
+  const reduce = useShouldReduceMotion(reducedMotion);
 
   return (
     <button
-      onClick={onClick}
+      type={type}
       className={cn(
-        "relative flex w-fit mx-auto sm:mx-0 items-center justify-center sm:justify-start cursor-pointer shadow-sm shadow-gray-100/10",
+        "relative inline-flex max-w-full items-center cursor-pointer shadow-sm shadow-gray-100/10",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current disabled:cursor-not-allowed disabled:opacity-50",
         "bg-gradient-to-b from-[#303030] to-black",
         s.shadow,
         s.button,
         className,
       )}
+      {...props}
     >
-      <Box pixelColor={pixelColor} size={size} />
-      <span className={cn("text-white font-normal tracking-[0.025em]", s.text)}>
-        {text}
+      <Box pixelColor={pixelColor} size={size} reduce={reduce} />
+      <span className={cn("min-w-0 truncate text-white font-normal tracking-[0.025em]", s.text)}>
+        {children ?? text}
       </span>
     </button>
   );
 };
 
-const Box = ({ pixelColor, size }: BoxProps) => {
+const Box = ({ pixelColor, size, reduce }: BoxProps) => {
   const [frame, setFrame] = useState(0);
   const s = sizeConfig[size];
 
   useEffect(() => {
+    if (reduce) return;
     const timer = setInterval(() => {
       setFrame((prev) => (prev + 1) % 9);
     }, 150);
     return () => clearInterval(timer);
-  }, []);
+  }, [reduce]);
 
   const getPattern = (offset: number) => {
     const pattern: boolean[][] = [];
@@ -134,12 +179,13 @@ const Box = ({ pixelColor, size }: BoxProps) => {
     return pattern;
   };
 
-  const currentPattern = getPattern(frame - 5);
+  const currentPattern = getPattern(reduce ? 0 : frame - 5);
 
   return (
     <div
+      aria-hidden="true"
       className={cn(
-        "flex items-center justify-center",
+        "flex shrink-0 items-center justify-center",
         s.boxShadow,
         s.box,
         colorMap[pixelColor],

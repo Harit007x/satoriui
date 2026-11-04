@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { getDesignSystem } from "@/design-systems";
 import type { DesignSystemManifest } from "@/design-systems/types";
-import { SITE_URL } from "@/utils/constants";
+import { flattenComponentsNav, SITE_URL } from "@/utils/constants";
 import { buildUsageSnippet, getExportInfo, getRegistry, type RegistryItem } from "../registry";
 
 /**
@@ -49,10 +49,16 @@ export const kindOf = (item: RegistryItem): ItemKind =>
 
 export const registryUrl = (name: string) => `${SITE_URL}/r/${name}.json`;
 
-const docsUrl = (item: RegistryItem) =>
+/** Page paths keyed by registry name. A page slug can differ from its
+ * registry name (keyboard lives at /components/keyboard-ui). */
+const componentPaths = new Map(
+  flattenComponentsNav().flatMap((nav) => (nav.name ? [[nav.name, nav.path] as const] : [])),
+);
+
+export const docsUrl = (item: RegistryItem) =>
   kindOf(item) === "design-system"
     ? `${SITE_URL}/design-systems/${item.name}`
-    : `${SITE_URL}/components/${item.name}`;
+    : `${SITE_URL}${componentPaths.get(item.name) ?? `/components/${item.name}`}`;
 
 export function listItems(kind: ItemKind | "all" = "all"): RegistryItem[] {
   const items = getRegistry().items;

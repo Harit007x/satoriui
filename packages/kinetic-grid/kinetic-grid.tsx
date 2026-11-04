@@ -1,7 +1,37 @@
 "use client";
 
-import { useEffect, useRef, useCallback, ReactNode } from "react";
+import { MotionConfigContext } from "motion/react";
+import { useEffect, useRef, useCallback, useSyncExternalStore, ReactNode, useContext, type MouseEvent as ReactMouseEvent } from "react";
 import { cn } from "@/lib/utils";
+
+/**
+ * "user" (the default) follows a surrounding <MotionConfig reducedMotion>,
+ * then the visitor's "reduce motion" device setting. "always" and "never"
+ * force the calm or the full version.
+ */
+export type ReducedMotion = "user" | "always" | "never";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+// The prop wins, then MotionConfig, then the device setting. The device is
+// read as "no" while server rendering, so hydration always matches.
+function useShouldReduceMotion(mode: ReducedMotion = "user") {
+  const device = useSyncExternalStore(
+    subscribeToReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+  const config = useContext(MotionConfigContext).reducedMotion;
+  if (mode !== "user") return mode === "always";
+  if (config === "always" || config === "never") return config === "always";
+  return device;
+}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -20,15 +50,49 @@ interface Ripple {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const CELL_SIZE = 55; // Desktop-ish size. Will dictate cols/rows
+// Sizes are tuned for a full-screen background. Smaller containers scale them
+// down (see getMetrics) so a card shows the same grid, not a zoomed-in corner.
+const CELL_SIZE = 55;
 const INFLUENCE_RADIUS = 260;
 const MAX_WARP = 24;
 const DOT_SPACING = 28;
+const RIPPLE_SPEED = 400; // px per second
+const RIPPLE_WIDTH = 55;
 const LERP_SPEED = 0.08;
 
 const LINE_BASE   = { r: 255, g: 255, b: 255, a: 0.13 };
 const NODE_BASE_RADIUS   = 1.8;
 const NODE_ACTIVE_RADIUS = 3.2;
+
+/** Containers at least this tall (or wide) get the full-size grid. */
+const REFERENCE_SIZE = 720;
+const MIN_SCALE = 0.45;
+
+interface Metrics {
+  scale: number;
+  cell: number;
+  influence: number;
+  warp: number;
+  dotSpacing: number;
+  rippleSpeed: number;
+  rippleWidth: number;
+  /** Node and glow sizes shrink more gently than distances. */
+  nodeScale: number;
+}
+
+function getMetrics(w: number, h: number): Metrics {
+  const scale = Math.min(1, Math.max(MIN_SCALE, Math.min(w, h) / REFERENCE_SIZE));
+  return {
+    scale,
+    cell: CELL_SIZE * scale,
+    influence: INFLUENCE_RADIUS * scale,
+    warp: MAX_WARP * scale,
+    dotSpacing: Math.max(14, DOT_SPACING * scale),
+    rippleSpeed: RIPPLE_SPEED * scale,
+    rippleWidth: RIPPLE_WIDTH * scale,
+    nodeScale: 0.6 + 0.4 * scale,
+  };
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -48,16 +112,31 @@ function lerpColor(
   return `rgba(${r},${g},${b},${a.toFixed(3)})`;
 }
 
+/**
+ * The grid invites rapid clicking (each click is a ripple), which the browser
+ * reads as a double or triple click and answers by selecting text. Cancel
+ * that, but leave drag-selection and form fields alone.
+ */
+function preventMultiClickSelect(e: ReactMouseEvent) {
+  if (e.detail < 2) return;
+  const target = e.target as HTMLElement;
+  if (target.closest("input, textarea, select, [contenteditable='true']")) return;
+  e.preventDefault();
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function KineticGrid({
   children,
   className,
   globalColor = "default",
+  reducedMotion = "user",
 }: {
   children?: ReactNode;
   className?: string;
   globalColor?: "default" | "monochrome";
+  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  reducedMotion?: ReducedMotion;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef   = useRef<HTMLDivElement>(null);
@@ -67,6 +146,11 @@ export default function KineticGrid({
   const ripplesRef     = useRef<Ripple[]>([]);
   const rafRef         = useRef<number>(0);
   const sizeRef        = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
+  const dprRef         = useRef(1);
+  const slotRef        = useRef<HTMLDivElement>(null);
+  // Reduced motion: the grid still bends under the pointer, but it tracks it
+  // directly instead of easing after it, and clicks send out no ripples.
+  const reduce = useShouldReduceMotion(reducedMotion);
 
   // ── Warp ────────────────────────────────────────────────────────────────────
 
@@ -79,7 +163,8 @@ export default function KineticGrid({
       mouse: Point,
       ripples: Ripple[],
       cols: number,
-      rows: number
+      rows: number,
+      m: Metrics
     ): { pt: Point; proximity: number } => {
       // Edge pin — smoothly locks boundary rows/cols in place
       const edgeMargin = 1.5;
@@ -91,7 +176,7 @@ export default function KineticGrid({
       const dy   = gy - mouse.y;
       const dist = Math.sqrt(dx * dx + dy * dy);
 
-      const proximity = Math.max(0, 1 - dist / INFLUENCE_RADIUS) * pinFactor;
+      const proximity = Math.max(0, 1 - dist / m.influence) * pinFactor;
 
       // Ripple displacement
       let rx = 0, ry = 0;
@@ -99,10 +184,10 @@ export default function KineticGrid({
         const rdx   = gx - r.x;
         const rdy   = gy - r.y;
         const rdist = Math.sqrt(rdx * rdx + rdy * rdy);
-        const waveWidth = 55;
+        const waveWidth = m.rippleWidth;
         const diff = rdist - r.radius;
         if (Math.abs(diff) < waveWidth) {
-          const strength = (1 - Math.abs(diff) / waveWidth) * r.opacity * 18 * pinFactor;
+          const strength = (1 - Math.abs(diff) / waveWidth) * r.opacity * 18 * m.scale * pinFactor;
           const angle    = Math.atan2(rdy, rdx);
           const sign     = diff < 0 ? -1 : 1;
           rx += Math.cos(angle) * strength * sign * -1;
@@ -111,10 +196,10 @@ export default function KineticGrid({
       }
 
       // Cursor warp with bell falloff
-      if (dist < INFLUENCE_RADIUS && dist > 0 && pinFactor > 0) {
-        const t     = dist / INFLUENCE_RADIUS;
-        const eased = t < 0.01 ? 0 : (1 - t) * (1 - t) * Math.min(1, dist / 60);
-        const warpAmt = eased * MAX_WARP * pinFactor;
+      if (dist < m.influence && dist > 0 && pinFactor > 0) {
+        const t     = dist / m.influence;
+        const eased = t < 0.01 ? 0 : (1 - t) * (1 - t) * Math.min(1, dist / (60 * m.scale));
+        const warpAmt = eased * m.warp * pinFactor;
         const angle   = Math.atan2(dy, dx);
         return {
           pt: {
@@ -160,6 +245,10 @@ export default function KineticGrid({
         }
       }[globalColor ?? "default"];
 
+      const m = getMetrics(W, H);
+
+      // Draw in CSS pixels; the backing store is scaled for sharp lines.
+      ctx.setTransform(dprRef.current, 0, 0, dprRef.current, 0, 0);
       ctx.clearRect(0, 0, W, H);
 
       // Background
@@ -168,8 +257,8 @@ export default function KineticGrid({
 
       // Static background dot texture
       ctx.fillStyle = "rgba(255,255,255,0.05)";
-      for (let x = DOT_SPACING / 2; x < W; x += DOT_SPACING) {
-        for (let y = DOT_SPACING / 2; y < H; y += DOT_SPACING) {
+      for (let x = m.dotSpacing / 2; x < W; x += m.dotSpacing) {
+        for (let y = m.dotSpacing / 2; y < H; y += m.dotSpacing) {
           ctx.beginPath();
           ctx.arc(x, y, 0.7, 0, Math.PI * 2);
           ctx.fill();
@@ -181,14 +270,14 @@ export default function KineticGrid({
         const r   = ripples[i];
         const age = (now - r.born) / 1000;
         // FIX: Ensure radius is never negative
-        r.radius = Math.max(0, age * 400);
+        r.radius = Math.max(0, age * m.rippleSpeed);
         r.opacity = Math.max(0, 1 - age * 1.2);
         if (r.opacity <= 0) ripples.splice(i, 1);
       }
 
       // ── Build warped grid ─────────────────────────────────────────────────
-      const cols = Math.max(2, Math.ceil(W / CELL_SIZE)) + 1;
-      const rows = Math.max(2, Math.ceil(H / CELL_SIZE)) + 1;
+      const cols = Math.max(2, Math.ceil(W / m.cell)) + 1;
+      const rows = Math.max(2, Math.ceil(H / m.cell)) + 1;
       const cellW = W / (cols - 1);
       const cellH = H / (rows - 1);
       
@@ -200,7 +289,7 @@ export default function KineticGrid({
         prox[row] = [];
         for (let col = 0; col < cols; col++) {
           const { pt, proximity } = getWarpedPoint(
-            col * cellW, row * cellH, col, row, mouse, ripples, cols, rows
+            col * cellW, row * cellH, col, row, mouse, ripples, cols, rows, m
           );
           pts[row][col]  = pt;
           prox[row][col] = proximity;
@@ -235,11 +324,11 @@ export default function KineticGrid({
           const p  = pts[row][col];
           const pr = prox[row][col];
           const t  = pr * pr * (3 - 2 * pr); // smoothstep
-          const r  = lerpN(NODE_BASE_RADIUS, NODE_ACTIVE_RADIUS, t);
+          const r  = lerpN(NODE_BASE_RADIUS, NODE_ACTIVE_RADIUS, t) * m.nodeScale;
 
           // Outer glow ring for active nodes
           if (t > 0.3) {
-            const glowR = r + lerpN(0, 6, (t - 0.3) / 0.7);
+            const glowR = r + lerpN(0, 6, (t - 0.3) / 0.7) * m.nodeScale;
             const grd = ctx.createRadialGradient(p.x, p.y, r * 0.5, p.x, p.y, glowR);
             grd.addColorStop(0, `rgba(${theme.glow},${(t * 0.30).toFixed(3)})`);
             grd.addColorStop(1, `rgba(${theme.glow},0)`);
@@ -286,24 +375,31 @@ export default function KineticGrid({
       const m = mouseRef.current;
       const t = targetMouseRef.current;
 
-      m.x = lerpN(m.x, t.x, LERP_SPEED);
-      m.y = lerpN(m.y, t.y, LERP_SPEED);
+      const speed = reduce ? 1 : LERP_SPEED;
+      m.x = lerpN(m.x, t.x, speed);
+      m.y = lerpN(m.y, t.y, speed);
 
       draw(now);
       rafRef.current = requestAnimationFrame(animate);
     }
 
-    // The canvas fills the wrapper's width and sticks to the viewport while the
-    // wrapper scrolls, so it never needs to be taller than one screen.
+    // A wrapper taller than the screen (a page background) gets a canvas one
+    // screen tall that sticks to the viewport while the wrapper scrolls. A
+    // shorter one (a hero, a card) gets a canvas exactly its size, pinned to
+    // it, so the grid never slides around inside the box.
     const setSize = () => {
       const rect = wrap.getBoundingClientRect();
+      const tall = rect.height > window.innerHeight;
       const w = Math.max(1, Math.round(rect.width));
-      const h = Math.max(1, Math.round(Math.min(rect.height, window.innerHeight)));
-      canvas.width  = w;
-      canvas.height = h;
+      const h = Math.max(1, Math.round(tall ? window.innerHeight : rect.height));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (slotRef.current) slotRef.current.style.position = tall ? "sticky" : "absolute";
+      canvas.width  = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
       canvas.style.width  = `${w}px`;
       canvas.style.height = `${h}px`;
       sizeRef.current = { w, h };
+      dprRef.current = dpr;
     };
 
     setSize();
@@ -323,7 +419,11 @@ export default function KineticGrid({
     };
 
     const onClick = (e: MouseEvent) => {
+      if (reduce) return;
       const { x, y } = toLocal(e);
+      // Only clicks on the grid itself, not anywhere else on the page.
+      const { w, h } = sizeRef.current;
+      if (x < 0 || y < 0 || x > w || y > h) return;
       ripplesRef.current.push({
         x, y,
         radius: 0, opacity: 1,
@@ -344,23 +444,25 @@ export default function KineticGrid({
         cancelAnimationFrame(rafRef.current);
       }
     };
-  }, [draw]);
+  }, [draw, reduce]);
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
     <div
       ref={wrapRef}
+      onMouseDown={preventMultiClickSelect}
       className={cn(
         "relative w-full min-h-screen overflow-clip",
         globalColor === "monochrome" ? "bg-[#000000]" : "bg-[#161618]",
         className
       )}
     >
-      {/* Zero-height sticky slot keeps the canvas pinned to the viewport without
-          affecting layout. overflow-clip (not hidden) keeps sticky working. */}
-      <div className="sticky top-0 z-0 h-0 pointer-events-none">
-        <canvas ref={canvasRef} className="block" />
+      {/* Zero-height slot: sticky (pinned to the viewport) when the wrapper is
+          taller than the screen, absolute (pinned to the wrapper) otherwise;
+          setSize decides. overflow-clip (not hidden) keeps sticky working. */}
+      <div ref={slotRef} className="sticky inset-x-0 top-0 z-0 h-0 pointer-events-none">
+        <canvas ref={canvasRef} aria-hidden="true" className="block" />
       </div>
 
       <div className="relative z-10 w-full h-full">

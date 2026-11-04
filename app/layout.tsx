@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Hanken_Grotesk, Instrument_Sans, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { ogImage, SITE_DESCRIPTION } from "@/lib/seo";
+import { SITE_NAME, SITE_URL } from "@/utils/constants";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -39,21 +41,43 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Satori UI",
+    default: "Satori UI: animated React components and design systems for shadcn/ui",
     template: "%s · Satori UI",
   },
-  description:
-    "A comprehensive suite of high-fidelity, interactive, accessible and extensible components to use with shadcn/ui.",
-  keywords:
-    "component library, satoriui, shadcn, react components, tailwindcss, tailwind components, ui components, accessible components, interactive components, extensible components, design system, frontend development, web development, user interface",
-  metadataBase: new URL("https://satoriui.site"),
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "react components",
+    "animated react components",
+    "shadcn/ui",
+    "shadcn registry",
+    "tailwind css components",
+    "framer motion components",
+    "motion",
+    "text animation",
+    "webgl shader",
+    "design system",
+    "landing page components",
+  ],
+  alternates: {
+    canonical: "/",
+    types: { "application/rss+xml": [{ url: "/changelog/rss.xml", title: "Satori UI changelog" }] },
+  },
   openGraph: {
-    images: ["/1.png"],
+    type: "website",
+    siteName: SITE_NAME,
+    url: "/",
+    title: "Satori UI: animated React components and design systems",
+    description: SITE_DESCRIPTION,
+    images: [{ url: ogImage("home"), width: 1200, height: 630, alt: "Satori UI" }],
   },
   twitter: {
     card: "summary_large_image",
-    images: ["/1.png"],
+    title: "Satori UI: animated React components and design systems",
+    description: SITE_DESCRIPTION,
+    images: [ogImage("home")],
   },
 };
 

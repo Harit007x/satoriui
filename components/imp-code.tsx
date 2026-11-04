@@ -150,7 +150,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 declare global {
   interface Window {
@@ -162,12 +162,13 @@ declare global {
 }
 
 const AuraBackground = () => {
-  const [isMounted, setIsMounted] = useState(false);
+  // False while server rendering and hydrating, true after: no effect needed.
+  const isMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   useEffect(() => {
     if (!isMounted) return;

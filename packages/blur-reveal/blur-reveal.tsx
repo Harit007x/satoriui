@@ -1,6 +1,36 @@
 "use client";
-import { AnimatePresence, motion } from "motion/react";
+import { useContext, useSyncExternalStore } from "react";
+import { MotionConfigContext, AnimatePresence, motion } from "motion/react";
 import type React from "react";
+
+/**
+ * "user" (the default) follows a surrounding <MotionConfig reducedMotion>,
+ * then the visitor's "reduce motion" device setting. "always" and "never"
+ * force the calm or the full version.
+ */
+export type ReducedMotion = "user" | "always" | "never";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+// The prop wins, then MotionConfig, then the device setting. The device is
+// read as "no" while server rendering, so hydration always matches.
+function useShouldReduceMotion(mode: ReducedMotion = "user") {
+  const device = useSyncExternalStore(
+    subscribeToReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+  const config = useContext(MotionConfigContext).reducedMotion;
+  if (mode !== "user") return mode === "always";
+  if (config === "always" || config === "never") return config === "always";
+  return device;
+}
 
 export interface BlurRevealProps {
   children: string;
@@ -16,6 +46,8 @@ export interface BlurRevealProps {
   inView?: boolean;
   once?: boolean;
   letterSpacing?: string | number;
+  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  reducedMotion?: ReducedMotion;
 }
 
 const BlurReveal = ({
@@ -32,10 +64,13 @@ const BlurReveal = ({
   inView = false,
   once = true,
   letterSpacing,
+  reducedMotion = "user",
 }: BlurRevealProps) => {
   const MotionTag = motion[as as keyof typeof motion] as typeof motion.div;
 
-  const stagger = 0.03 / speedReveal;
+  // Reduced motion fades the whole line in at once: no blur, no rise, no stagger.
+  const reduce = useShouldReduceMotion(reducedMotion);
+  const stagger = reduce ? 0 : 0.03 / speedReveal;
   const baseDuration = 0.3 / speedSegment;
 
   const containerVariants = {
@@ -55,18 +90,24 @@ const BlurReveal = ({
     },
   };
 
-  const itemVariants = {
-    hidden: { opacity: 0, filter: "blur(12px)", y: 10 },
-    visible: {
-      opacity: 1,
-      filter: "blur(0px)",
-      y: 0,
-      transition: {
-        duration: baseDuration,
-      },
-    },
-    exit: { opacity: 0, filter: "blur(12px)", y: 10 },
-  };
+  const itemVariants = reduce
+    ? {
+        hidden: { opacity: 0 },
+        visible: { opacity: 1, transition: { duration: baseDuration } },
+        exit: { opacity: 0 },
+      }
+    : {
+        hidden: { opacity: 0, filter: "blur(12px)", y: 10 },
+        visible: {
+          opacity: 1,
+          filter: "blur(0px)",
+          y: 0,
+          transition: {
+            duration: baseDuration,
+          },
+        },
+        exit: { opacity: 0, filter: "blur(12px)", y: 10 },
+      };
 
   return (
     <AnimatePresence mode="popLayout">

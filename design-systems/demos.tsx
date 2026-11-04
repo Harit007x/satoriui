@@ -19,6 +19,15 @@ import { LoadingDemo as SkitaLoadingDemo } from "./skita/demos/loading-demo";
 import { OverlaysDemo as SkitaOverlaysDemo } from "./skita/demos/overlays-demo";
 import { TableDemo as SkitaTableDemo } from "./skita/demos/table-demo";
 import { TabsDemo as SkitaTabsDemo } from "./skita/demos/tabs-demo";
+import { BadgesDemo as FolioBadgesDemo } from "./folio/demos/badges-demo";
+import { ButtonsDemo as FolioButtonsDemo } from "./folio/demos/buttons-demo";
+import { CardsDemo as FolioCardsDemo } from "./folio/demos/cards-demo";
+import { ControlsDemo as FolioControlsDemo } from "./folio/demos/controls-demo";
+import { DashboardDemo as FolioDashboardDemo } from "./folio/demos/dashboard-demo";
+import { FormsDemo as FolioFormsDemo } from "./folio/demos/forms-demo";
+import { OverlaysDemo as FolioOverlaysDemo } from "./folio/demos/overlays-demo";
+import { TableDemo as FolioTableDemo } from "./folio/demos/table-demo";
+import { TabsDemo as FolioTabsDemo } from "./folio/demos/tabs-demo";
 
 export type DemoEntry = {
   /** Anchor id on the docs page. */
@@ -46,6 +55,13 @@ export const DESIGN_SYSTEM_HERO: Record<string, DemoEntry> = {
     blurb: "The foundation plus the four Skita extras: a project home with the panel inset on the sidebar's canvas.",
     file: "dashboard-demo.tsx",
     element: <SkitaDashboardDemo />,
+  },
+  folio: {
+    id: "overview",
+    title: "A whole page",
+    blurb: "The foundation plus the two Folio extras, composed into a quarterly report: masthead, figures, a ruled table and a note.",
+    file: "dashboard-demo.tsx",
+    element: <FolioDashboardDemo />,
   },
 };
 
@@ -179,6 +195,64 @@ export const DESIGN_SYSTEM_DEMOS: Record<string, DemoEntry[]> = {
       blurb: "The cascade for work measured in minutes, a skeleton for content on its way, a 4px bar for a known amount.",
       file: "loading-demo.tsx",
       element: <SkitaLoadingDemo />,
+    },
+  ],
+  folio: [
+    {
+      id: "buttons",
+      title: "Buttons",
+      blurb: "Ink on paper, two-pixel corners. Hover lightens the ink; the outline button fills with ink. Nothing moves, nothing glows.",
+      file: "buttons-demo.tsx",
+      element: <FolioButtonsDemo />,
+    },
+    {
+      id: "badges",
+      title: "Badges",
+      blurb: "Square tags in small-caps mono. Status is a tint behind a word, never a coloured dot alone.",
+      file: "badges-demo.tsx",
+      element: <FolioBadgesDemo />,
+    },
+    {
+      id: "forms",
+      title: "Fields",
+      blurb: "A lighter sheet with a hairline edge. Focus is a printed vermilion outline; an error adds a rule down the left and replaces the hint.",
+      file: "forms-demo.tsx",
+      element: <FolioFormsDemo />,
+    },
+    {
+      id: "controls",
+      title: "Selection controls",
+      blurb: "Square boxes, round radios and a square switch, all vermilion when on.",
+      file: "controls-demo.tsx",
+      element: <FolioControlsDemo />,
+    },
+    {
+      id: "tabs",
+      title: "Tabs",
+      blurb: "Ruled, not boxed: the track is a hairline and the active tab underlines in vermilion.",
+      file: "tabs-demo.tsx",
+      element: <FolioTabsDemo />,
+    },
+    {
+      id: "cards",
+      title: "Figures and cards",
+      blurb: "The Figure extra sets numbers like an annual report. Cards are flat sheets with serif italic titles.",
+      file: "cards-demo.tsx",
+      element: <FolioCardsDemo />,
+    },
+    {
+      id: "table",
+      title: "Table",
+      blurb: "Set like a printed table: small-caps heads over a full ink rule, hairlines between rows, tabular figures.",
+      file: "table-demo.tsx",
+      element: <FolioTableDemo />,
+    },
+    {
+      id: "overlays",
+      title: "Dialog, menu and tooltip",
+      blurb: "The only things that cast a shadow. The dialog has a heavy top rule; menu highlights invert to ink.",
+      file: "overlays-demo.tsx",
+      element: <FolioOverlaysDemo />,
     },
   ],
 };

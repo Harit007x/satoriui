@@ -1,15 +1,15 @@
--> Npm Commands
+-> Distribution
 
-- npm login --auth-type=legacy
-- npm whoami
-- npm publish --access public
+- Components ship through the shadcn registry only (public/r, built by pnpm registry:build).
+- packages/*/package.json are private: true, so npm publish refuses them. Do not publish to npm.
 
 -> Steps to create new component
 
 - Created new component Package
 - Add the component in registry.json
+- Add it to lib/component-dates.ts, lib/changelog.ts and tests/components.a11y.test.tsx
 - Run pnpm registry:build
-- Test is locally first
+- Run pnpm check, pnpm test and pnpm registry:install-test <name>
 - Deploy if everything works fine
 
   "registries": {

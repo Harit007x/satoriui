@@ -1,7 +1,7 @@
 {
   "name": "@satoriui/kinetic-grid",
   "version": "0.0.2",
-  "private": false,
+  "private": true,
   "type": "module",
   "sideEffects": false,
   "license": "MIT",

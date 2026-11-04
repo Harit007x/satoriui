@@ -1,7 +1,9 @@
 "use client";
 
 import { ReactNode, useState } from "react";
-import { Code2, Eye, Moon, RotateCcw, Sun } from "lucide-react";
+import { MotionConfig } from "motion/react";
+import { Code2, Eye, Moon, RotateCcw, Snail, Sun } from "lucide-react";
+import { useMotionPreference } from "@/lib/motion-preference";
 import { cn } from "@/lib/utils";
 import { CodeView } from "./code-view";
 import { CopyButton } from "./copy-button";
@@ -21,6 +23,11 @@ type PreviewFrameProps = {
   scopeClass?: string;
   /** Shorter minimum height, for demos that are small by nature. */
   compact?: boolean;
+  /**
+   * Show the reduced-motion toggle. The preview is wrapped in a MotionConfig,
+   * which every Satori component reads when its reducedMotion prop is "user".
+   */
+  motionToggle?: boolean;
 };
 
 export function PreviewFrame({
@@ -33,11 +40,13 @@ export function PreviewFrame({
   previewClassName,
   scopeClass,
   compact,
+  motionToggle,
 }: PreviewFrameProps) {
   const [tab, setTab] = useState<"preview" | "code">("preview");
   const [dark, setDark] = useState(false);
   const [replayKey, setReplayKey] = useState(0);
   const zoom = scale && scale > 0 ? scale : 1;
+  const motion = useMotionPreference();
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card shadow-sm shadow-black/[0.03]">
@@ -76,6 +85,31 @@ export function PreviewFrame({
         <div className="flex items-center gap-0.5">
           {tab === "preview" ? (
             <>
+              {motionToggle && (
+                <button
+                  type="button"
+                  aria-pressed={motion.reduced}
+                  onClick={() => {
+                    motion.toggle();
+                    // Replay so entrance animations show in the new mode.
+                    setReplayKey((k) => k + 1);
+                  }}
+                  title={
+                    motion.reduced
+                      ? "Showing the reduced-motion version. Click for full motion."
+                      : "Preview what visitors with \"reduce motion\" turned on will see."
+                  }
+                  className={cn(
+                    "inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors",
+                    motion.reduced
+                      ? "bg-foreground text-background hover:bg-foreground/90"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                  )}
+                >
+                  <Snail className="size-3.5" />
+                  <span className="hidden sm:inline">Reduced motion</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setDark((v) => !v)}
@@ -138,7 +172,13 @@ export function PreviewFrame({
                   innerStretch ? "items-stretch" : "items-center",
                 )}
               >
-                {preview}
+                {motionToggle ? (
+                  <MotionConfig reducedMotion={motion.reduced ? "always" : "never"}>
+                    {preview}
+                  </MotionConfig>
+                ) : (
+                  preview
+                )}
               </div>
             </div>
           </div>

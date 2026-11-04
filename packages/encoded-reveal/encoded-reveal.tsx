@@ -1,7 +1,36 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useInView } from "motion/react";
+import { useEffect, useRef, useState, useContext, useSyncExternalStore } from "react";
+import { MotionConfigContext, useInView } from "motion/react";
+
+/**
+ * "user" (the default) follows a surrounding <MotionConfig reducedMotion>,
+ * then the visitor's "reduce motion" device setting. "always" and "never"
+ * force the calm or the full version.
+ */
+export type ReducedMotion = "user" | "always" | "never";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+// The prop wins, then MotionConfig, then the device setting. The device is
+// read as "no" while server rendering, so hydration always matches.
+function useShouldReduceMotion(mode: ReducedMotion = "user") {
+  const device = useSyncExternalStore(
+    subscribeToReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+  const config = useContext(MotionConfigContext).reducedMotion;
+  if (mode !== "user") return mode === "always";
+  if (config === "always" || config === "never") return config === "always";
+  return device;
+}
 
 interface EncodedRevealProps {
   children: string;
@@ -10,6 +39,8 @@ interface EncodedRevealProps {
   className?: string;
   inView?: boolean;
   once?: boolean;
+  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  reducedMotion?: ReducedMotion;
 }
 
 const RANDOM_CHARS = "_!X$0-+*#";
@@ -17,7 +48,7 @@ const RANDOM_CHARS = "_!X$0-+*#";
 function getRandomChar(prevChar?: string): string {
   let char: string;
   do {
-    char = RANDOM_CHARS[Math.floor(Math.random() * RANDOM_CHARS?.length)];
+    char = RANDOM_CHARS[Math.floor(Math.random() * RANDOM_CHARS.length)];
   } while (char === prevChar);
   return char;
 }
@@ -29,154 +60,76 @@ export const EncodedReveal = ({
   className = "",
   inView = false,
   once = true,
+  reducedMotion = "user",
 }: EncodedRevealProps) => {
   const containerRef = useRef<HTMLSpanElement>(null);
   const isInView = useInView(containerRef, { once, margin: "-100px" });
   const shouldAnimate = inView ? isInView : true;
-  const [hasStarted, setHasStarted] = useState(() => !inView && delay <= 0);
-const text = children ?? "";  
-const [displayText, setDisplayText] = useState<string>(
-    " ".repeat(text.length),
-  );
-  const [currentPhase, setCurrentPhase] = useState<"phase1" | "phase2">(
-    "phase1",
-  );
-  const [animationStep, setAnimationStep] = useState<number>(0);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
-  const startTimeoutRef = useRef<number | null>(null);
-
-  function clearStartTimeout() {
-    if (startTimeoutRef.current === null) return;
-    window.clearTimeout(startTimeoutRef.current);
-    startTimeoutRef.current = null;
-  }
-
-  function startAnimation() {
-    setHasStarted(true);
-    setDisplayText(" ".repeat(text.length));
-    setCurrentPhase("phase1");
-    setAnimationStep(0);
-  }
-
-  const runPhase1 = () => {
-    const maxSteps = text.length * 2;
-    const currentLength = Math.min(animationStep + 1, text.length);
-
-    const chars: string[] = [];
-    for (let i = 0; i < currentLength; i++) {
-      const prevChar = i > 0 ? chars[i - 1] : undefined;
-      chars.push(getRandomChar(prevChar));
-    }
-
-    for (let i = currentLength; i < text.length; i++) {
-      chars.push("\u00A0");
-    }
-
-    setDisplayText(chars.join(""));
-
-    if (animationStep < maxSteps - 1) {
-      setAnimationStep((prev) => prev + 1);
-    } else {
-      setCurrentPhase("phase2");
-      setAnimationStep(0);
-    }
-  };
-
-  const runPhase2 = () => {
-    const revealedCount = Math.floor(animationStep / 2);
-    const chars: string[] = [];
-
-    for (let i = 0; i < revealedCount && i < text.length; i++) {
-      chars.push(text[i]);
-    }
-
-    if (revealedCount < text.length) {
-      if (animationStep % 2 === 0) {
-        chars.push("_");
-      } else {
-        chars.push(getRandomChar());
-      }
-    }
-
-    for (let i = chars.length; i < text.length; i++) {
-      chars.push(getRandomChar());
-    }
-
-    setDisplayText(chars.join(""));
-
-    if (animationStep < text.length * 2 - 1) {
-      setAnimationStep((prev) => prev + 1);
-    } else {
-      setDisplayText(text);
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-    }
-  };
+  // Reduced motion skips the scramble and shows the text as it is.
+  const reduce = useShouldReduceMotion(reducedMotion);
+  const text = children ?? "";
+  // null until the first frame, which holds the text's width with blanks.
+  const [frame, setFrame] = useState<string | null>(null);
 
   useEffect(() => {
-    if (shouldAnimate && !hasStarted) {
-      clearStartTimeout();
-      if (delay <= 0) {
-        startAnimation();
+    if (reduce || !shouldAnimate) return;
+
+    const length = text.length;
+    let phase: 1 | 2 = 1;
+    let step = 0;
+    let interval: number | undefined;
+
+    const tick = () => {
+      const chars: string[] = [];
+      if (phase === 1) {
+        // Phase 1: a growing run of random characters fills the width.
+        const shown = Math.min(step + 1, length);
+        for (let i = 0; i < shown; i++) chars.push(getRandomChar(chars[i - 1]));
+        for (let i = shown; i < length; i++) chars.push(" ");
+        setFrame(chars.join(""));
+        if (step < length * 2 - 1) step++;
+        else {
+          phase = 2;
+          step = 0;
+        }
         return;
       }
-      startTimeoutRef.current = window.setTimeout(() => {
-        startTimeoutRef.current = null;
-        startAnimation();
-      }, delay * 1000);
-    }
-    return () => clearStartTimeout();
-  }, [shouldAnimate, hasStarted, delay, text.length]);
 
-  useEffect(() => {
-    if (!hasStarted) {
-      return;
-    }
-
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-    }
-
-    intervalRef.current = setInterval(() => {
-      if (currentPhase === "phase1") {
-        runPhase1();
+      // Phase 2: the real text locks in left to right behind a cursor.
+      const revealed = Math.floor(step / 2);
+      for (let i = 0; i < revealed && i < length; i++) chars.push(text[i]);
+      if (revealed < length) chars.push(step % 2 === 0 ? "_" : getRandomChar());
+      for (let i = chars.length; i < length; i++) chars.push(getRandomChar());
+      if (step < length * 2 - 1) {
+        setFrame(chars.join(""));
+        step++;
       } else {
-        runPhase2();
-      }
-    }, speed);
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
+        setFrame(text);
+        window.clearInterval(interval);
       }
     };
-  }, [currentPhase, animationStep, text, speed, hasStarted]);
 
-  useEffect(() => {
-    if (hasStarted) {
-      setDisplayText(" ".repeat(text.length));
-      setCurrentPhase("phase1");
-      setAnimationStep(0);
-    }
+    const start = window.setTimeout(() => {
+      interval = window.setInterval(tick, speed);
+    }, Math.max(0, delay) * 1000);
 
     return () => {
-      clearStartTimeout();
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
+      window.clearTimeout(start);
+      window.clearInterval(interval);
     };
-  }, [text, hasStarted]);
+  }, [text, speed, delay, shouldAnimate, reduce]);
+
+  const display = reduce ? text : (frame ?? " ".repeat(text.length));
 
   return (
     <span
       ref={containerRef}
       className={`h-4.5 leading-5 inline-flex font-mono font-medium ${className}`}
     >
-      {displayText}
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">{display}</span>
     </span>
   );
-}
+};
 
 export default EncodedReveal;

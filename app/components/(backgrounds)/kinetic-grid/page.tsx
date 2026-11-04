@@ -1,5 +1,8 @@
 import KineticGrid from "@/packages/kinetic-grid/kinetic-grid";
 import { ComponentDoc } from "@/components/docs/component-doc";
+import { componentMetadata } from "@/lib/seo";
+
+export const metadata = componentMetadata("kinetic-grid");
 
 export default function Page() {
   return (

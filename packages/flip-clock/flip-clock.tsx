@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionConfigContext } from "motion/react";
 import { cn } from "@/lib/utils";
 import { cva, VariantProps } from "class-variance-authority";
 import {
@@ -9,7 +10,38 @@ import {
   ReactNode,
   useEffect,
   useState,
+  useSyncExternalStore,
+  useContext,
 } from "react";
+
+/**
+ * "user" (the default) follows a surrounding <MotionConfig reducedMotion>,
+ * then the visitor's "reduce motion" device setting. "always" and "never"
+ * force the calm or the full version.
+ */
+export type ReducedMotion = "user" | "always" | "never";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+// The prop wins, then MotionConfig, then the device setting. The device is
+// read as "no" while server rendering, so hydration always matches.
+function useShouldReduceMotion(mode: ReducedMotion = "user") {
+  const device = useSyncExternalStore(
+    subscribeToReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+  const config = useContext(MotionConfigContext).reducedMotion;
+  if (mode !== "user") return mode === "always";
+  if (config === "always" || config === "never") return config === "always";
+  return device;
+}
 
 const flipUnitVariants = cva(
   "relative subpixel-antialiased perspective-[1000px] rounded-md overflow-hidden",
@@ -41,6 +73,8 @@ interface FlipUnitProps
     HTMLAttributes<HTMLDivElement>,
     VariantProps<typeof flipUnitVariants> {
   digit: number | string;
+  /** Change digits in place instead of flipping (set by FlipClock). */
+  reduce?: boolean;
 }
 
 const commonCardStyle = cn(
@@ -52,24 +86,23 @@ const FlipUnit: FC<FlipUnitProps> = memo(function FlipUnit({
   size,
   variant,
   className,
+  reduce = false,
 }: FlipUnitProps) {
   const [prevDigit, setPrevDigit] = useState(digit);
-  const [flipping, setFlipping] = useState(false);
+  // A card flips while the shown digit lags the real one. Reduced motion
+  // shows the real digit on every half, so nothing flips.
+  const flipping = !reduce && digit !== prevDigit;
+  const oldDigit = reduce ? digit : prevDigit;
 
   useEffect(() => {
-    if (digit !== prevDigit) {
-      setFlipping(true);
-      // Wait for the full animation (0.3s top + 0.3s bottom) before resetting
-      const timer = setTimeout(() => {
-        setFlipping(false);
-        setPrevDigit(digit);
-      }, 550); // Slightly less than 600ms to ensure smoothness
-      return () => clearTimeout(timer);
-    }
-  }, [digit, prevDigit]);
+    if (digit === prevDigit) return;
+    // Catch up once the flip (0.3s top + 0.3s bottom) has played.
+    const timer = setTimeout(() => setPrevDigit(digit), reduce ? 0 : 550);
+    return () => clearTimeout(timer);
+  }, [digit, prevDigit, reduce]);
 
   return (
-    <div className={cn(flipUnitVariants({ size, variant }), className)}>
+    <div aria-hidden="true" className={cn(flipUnitVariants({ size, variant }), className)}>
       {/* 1. Background Top (The NEW digit waiting) */}
       <div className={cn(commonCardStyle, "rounded-t-lg top-0")}>
         <DigitSpan position="top">{digit}</DigitSpan>
@@ -77,7 +110,7 @@ const FlipUnit: FC<FlipUnitProps> = memo(function FlipUnit({
 
       {/* 2. Background Bottom (The OLD digit staying) */}
       <div className={cn(commonCardStyle, "rounded-b-lg translate-y-full")}>
-        <DigitSpan position="bottom">{prevDigit}</DigitSpan>
+        <DigitSpan position="bottom">{oldDigit}</DigitSpan>
       </div>
 
       {/* 3. Top Flap (The OLD digit falling down) */}
@@ -88,7 +121,7 @@ const FlipUnit: FC<FlipUnitProps> = memo(function FlipUnit({
           flipping && "animate-flip-top",
         )}
       >
-        <DigitSpan position="top">{prevDigit}</DigitSpan>
+        <DigitSpan position="top">{oldDigit}</DigitSpan>
       </div>
 
       {/* 4. Bottom Flap (The NEW digit appearing) */}
@@ -165,6 +198,8 @@ interface FlipClockProps
   countdown?: boolean;
   targetDate?: Date;
   showDays?: "auto" | "always" | "never";
+  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  reducedMotion?: ReducedMotion;
 }
 
 interface TimeLeft {
@@ -188,6 +223,7 @@ const heightMap: Record<FlipClockSize, string> = {
 function ClockSeparator({ size }: { size?: FlipClockSize }) {
   return (
     <span
+      aria-hidden="true"
       className={cn(
         "text-center -translate-y-[8%]",
         size ? heightMap[size] : heightMap["md"],
@@ -204,9 +240,12 @@ const FlipClock = ({
   size,
   variant,
   showDays = "auto",
+  reducedMotion = "user",
   className,
   ...props
 }: FlipClockProps) => {
+  // Reduced motion changes digits in place instead of flipping the cards.
+  const reduce = useShouldReduceMotion(reducedMotion);
   const [time, setTime] = useState<TimeLeft>(getTime(countdown, targetDate));
 
   useEffect(() => {
@@ -241,11 +280,14 @@ const FlipClock = ({
   return (
     <div
       className={cn(flipClockVariants({ size, variant }), className)}
-      aria-live="polite"
+      role="timer"
       {...props}
     >
+      {/* The digits are hidden from screen readers; this is what they read. */}
       <span className="sr-only absolute">
-        {`${time.hours}:${time.minutes}:${time.seconds}`}
+        {shouldShowDays
+          ? `${time.days} days ${hoursStr}:${minutesStr}:${secondsStr}`
+          : `${hoursStr}:${minutesStr}:${secondsStr}`}
       </span>
 
       {/* Days */}
@@ -257,6 +299,7 @@ const FlipClock = ({
               digit={digit}
               size={size}
               variant={variant}
+              reduce={reduce}
             />
           ))}
           <ClockSeparator size={size!} />
@@ -270,6 +313,7 @@ const FlipClock = ({
           digit={digit}
           size={size}
           variant={variant}
+          reduce={reduce}
         />
       ))}
 
@@ -282,6 +326,7 @@ const FlipClock = ({
           digit={digit}
           size={size}
           variant={variant}
+          reduce={reduce}
         />
       ))}
 
@@ -294,11 +339,12 @@ const FlipClock = ({
           digit={digit}
           size={size}
           variant={variant}
+          reduce={reduce}
         />
       ))}
 
       {/* Injected Keyframes (The Shadcn "Cheat Code") */}
-      <style jsx global>{`
+      <style>{`
         /* Use the same duration for both to keep them in sync */
         .animate-flip-top {
           animation: flip-top-anim 0.6s ease-in forwards;

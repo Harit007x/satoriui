@@ -1,7 +1,37 @@
 "use client";
 
-import { motion } from "motion/react";
+import { useContext, useSyncExternalStore } from "react";
+import { MotionConfigContext, motion } from "motion/react";
 import { cn } from "@/lib/utils";
+
+/**
+ * "user" (the default) follows a surrounding <MotionConfig reducedMotion>,
+ * then the visitor's "reduce motion" device setting. "always" and "never"
+ * force the calm or the full version.
+ */
+export type ReducedMotion = "user" | "always" | "never";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+// The prop wins, then MotionConfig, then the device setting. The device is
+// read as "no" while server rendering, so hydration always matches.
+function useShouldReduceMotion(mode: ReducedMotion = "user") {
+  const device = useSyncExternalStore(
+    subscribeToReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+  const config = useContext(MotionConfigContext).reducedMotion;
+  if (mode !== "user") return mode === "always";
+  if (config === "always" || config === "never") return config === "always";
+  return device;
+}
 
 type Variant =
   | "default"
@@ -31,7 +61,10 @@ interface ShimmerTextProps {
   variant?: Variant;
   duration?: number;
   delay?: number;
+  /** Width of the bright band, as a percentage of the sweep (0-100). @default 20 */
   spread?: number;
+  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  reducedMotion?: ReducedMotion;
 }
 
 const variantMap: Record<Variant, string> = {
@@ -63,7 +96,23 @@ export function ShimmerText({
   variant = "default",
   duration = 1.5,
   delay = 1.5,
+  spread = 20,
+  reducedMotion = "user",
 }: ShimmerTextProps) {
+  // The bright band sits centred in the gradient; spread sets how wide it is.
+  const band = Math.min(100, Math.max(0, spread)) / 2;
+  // The sweep loops forever, so reduced motion shows the text without it.
+  const reduce = useShouldReduceMotion(reducedMotion);
+  if (reduce) {
+    return (
+      <div className="group overflow-hidden">
+        <div className={cn("inline-block", variantMap[variant], className)}>
+          <span>{children}</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="group overflow-hidden">
       <div>
@@ -77,7 +126,7 @@ export function ShimmerText({
             {
               WebkitTextFillColor: "transparent",
               background:
-                "currentColor linear-gradient(to right, currentColor 0%, var(--shimmer-contrast) 40%, var(--shimmer-contrast) 60%, currentColor 100%)",
+                `currentColor linear-gradient(to right, currentColor 0%, var(--shimmer-contrast) ${50 - band}%, var(--shimmer-contrast) ${50 + band}%, currentColor 100%)`,
               WebkitBackgroundClip: "text",
               backgroundClip: "text",
               backgroundRepeat: "no-repeat",

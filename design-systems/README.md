@@ -21,6 +21,7 @@ The systems so far:
 | ------ | ---- | ------ |
 | Cueit  | Apple-inspired: SF Pro / Hanken Grotesk, purple action, orange brand, squircles, a ten-step type scale | StatTile, SegmentedControl, PageHeader |
 | Skita  | Dense workspace: Geist Mono body, Instrument Sans titles, zinc and one green, rings instead of borders, drawn at 110% | StatTile, ListGroup, CascadeLoader, PageHeader |
+| Folio  | Editorial: warm paper, ink-black text and buttons, one vermilion, Instrument Serif italic titles and figures, small-caps mono labels, hairline rules, nearly square | Masthead, Figure |
 
 ### Rules that bite
 
@@ -32,6 +33,38 @@ The systems so far:
 - **Container queries in demos.** Demos sit in a frame far narrower than the window, so they use `@container` breakpoints, never `sm:` / `xl:`.
 
 Because everything is scoped, two systems can share a page: the docs render each one inside its own class. Overlays that portal to `<body>` need the scope class on their content element when the scope is a subtree; with the class on `<html>` they need nothing.
+
+## The block contract
+
+Blocks (`design-systems/blocks/`, installed to `components/satori-ui/blocks/`) are screens written once that render in every system. They may use only:
+
+1. **shadcn/ui primitives**, which every skin re-skins;
+2. **shadcn's semantic utilities** (`bg-card`, `text-muted-foreground`, `border` …), which every bridge points at its own tokens;
+3. **`tint-*`** for status;
+4. **the `ds-*` contract utilities**, for the few things shadcn has no name for:
+
+| Utility | What it is |
+| ------- | ---------- |
+| `ds-shell`, `ds-shell-sidebar`, `ds-shell-panel`, `ds-shell-topbar` | The app frame. Whether the panel is flat on the canvas (Cueit) or an inset, ringed sheet (Skita) is a system's call. |
+| `ds-nav-item` | A navigation row; the current page carries `aria-current="page"`. |
+| `ds-mark` | The product's logo square. |
+| `ds-title`, `ds-subtitle`, `ds-stat`, `ds-label`, `ds-meta` | Page title, its subtitle, a KPI number, data about the content, a small value. |
+| `ds-text`, `ds-small` | Body and secondary copy. Blocks use these instead of `text-sm` / `text-xs`, because a system may re-point Tailwind's steps. |
+| `ds-tile`, `ds-tile-emphasis` | A surface the block draws itself, and the one emphasised surface per view. |
+| `ds-well`, `ds-link`, `ds-ink`, `ds-hover` | An icon in an action wash, a link, action-coloured text, a quiet hover fill. |
+
+The utilities live in **section 09** of each system's stylesheet, between `<block-contract>` markers, and must be byte for byte the same everywhere (the site compiles every system into one build). Each one reads only `--ds-*` variables, with a shadcn fallback; each system sets those variables in its **section 08**. Utilities set skin only; layout stays in the block's markup.
+
+```
+node design-systems/check-contract.mjs              # every copy identical, every variable set
+node design-systems/check-contract.mjs --sync cueit # edit the contract in one file, copy it to the rest
+```
+
+Blocks avoid portalled overlays (Select, Dialog, DropdownMenu): a portal escapes a subtree scope, and a block cannot know which scope it is in. Add new blocks to `blocks/manifest.ts` and `blocks/registry.tsx`.
+
+## The generator
+
+`design-systems/generator/` turns a handful of choices (an action and an emphasis colour, neutrals, radius, typefaces, label style, size, density, elevation, press) into a complete stylesheet with the same sections as a hand-made system, the contract included. Colour work happens in OKLCH: text colours are stepped until they pass AA on their ground, labels on a fill pick white or ink by contrast, and a fill too close to its ground is moved away from it. It is pure TypeScript; `/design-systems/generator` renders the live preview by injecting the runtime part of the output into a scope, since the site's build already holds the identical `ds-*` and `tint-*` utilities.
 
 ## Files per system
 
@@ -45,6 +78,6 @@ design-systems/<slug>/
 
 The manifest also drives the shared docs: `foundationNotes` (the line under each Foundations heading), `fontSetup` (install step 4), `textSizes` (the custom `text-*` steps for install step 5 and the site's `lib/utils.ts`). The docs chrome never uses a system's own utilities, so a new system needs no docs changes beyond its manifest and demos.
 
-Register the system in `design-systems/index.ts`, its demos in `design-systems/demos.tsx`, its nav entry in `utils/constants.ts`, and its registry item in `registry.json`. The site imports each skin from `app/globals.css` and loads each system's fonts in `app/layout.tsx`.
+Give the stylesheet a section 08 with the block contract values and a copy of section 09 (`--sync` writes it), and run the checker. Register the system in `design-systems/index.ts`, its demos in `design-systems/demos.tsx`, its nav entry in `utils/constants.ts`, and its registry item in `registry.json`. The site imports each skin from `app/globals.css` and loads each system's fonts in `app/layout.tsx`.
 
 Demos import extras from `@/components/satori-ui/<slug>/…`, which `tsconfig.json` aliases to `design-systems/<slug>/…`, so the code a reader sees is the code they would write after installing.
