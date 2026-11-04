@@ -5,7 +5,8 @@ const prefix = "/components";
 export const SITE_NAME = "Satori UI";
 export const SITE_URL = "https://satoriui.site";
 export const GITHUB_URL = "https://github.com/Harit007x/satoriui";
-export const MCP_PACKAGE = "satoriui-mcp";
+/** Remote MCP endpoint served by app/mcp/route.ts. */
+export const MCP_URL = `${SITE_URL}/mcp`;
 
 export const GettingStartedNav: SideNavItem[] = [
   { title: "Introduction", path: prefix },

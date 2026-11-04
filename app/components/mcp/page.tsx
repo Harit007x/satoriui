@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { CodeView } from "@/components/docs/code-view";
 import { Toc } from "@/components/docs/toc";
-import { MCP_PACKAGE, GITHUB_URL } from "@/utils/constants";
+import { MCP_URL, GITHUB_URL } from "@/utils/constants";
 
 export const metadata: Metadata = {
   title: "MCP Server",
@@ -16,32 +16,32 @@ const TOC = [
   { id: "claude-code", label: "Claude Code" },
   { id: "claude-desktop", label: "Claude Desktop" },
   { id: "cursor", label: "Cursor" },
+  { id: "vscode", label: "VS Code" },
   { id: "tools", label: "Tools and prompts" },
 ];
-
-const claudeDesktopConfig = `{
-  "mcpServers": {
-    "satoriui": {
-      "command": "npx",
-      "args": ["-y", "${MCP_PACKAGE}"]
-    }
-  }
-}`;
 
 const cursorConfig = `{
   "mcpServers": {
     "satoriui": {
-      "command": "npx",
-      "args": ["-y", "${MCP_PACKAGE}"]
+      "url": "${MCP_URL}"
+    }
+  }
+}`;
+
+const vscodeConfig = `{
+  "servers": {
+    "satoriui": {
+      "type": "http",
+      "url": "${MCP_URL}"
     }
   }
 }`;
 
 const TOOLS = [
-  ["list_components", "Every component with its description and dependencies."],
-  ["search_components", "Find components by name, title, description or dependency."],
-  ["get_component", "Full registry entry plus the TypeScript source."],
-  ["install_component", "Writes the component file into your project and lists the packages to add."],
+  ["list_components", "Every component and design system with its description and dependencies."],
+  ["search_components", "Ranked keyword search across names, descriptions and dependencies."],
+  ["get_component", "Registry entry, the source of every file with its target path, and a usage example."],
+  ["get_install_instructions", "The shadcn command for one or more items, the packages they bring and any setup after."],
 ];
 
 const PROMPTS = [
@@ -72,7 +72,7 @@ export default function McpPage() {
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             <span className="inline-flex h-6 items-center rounded-md border bg-muted/50 px-2 font-mono text-[11px] text-muted-foreground">
-              npm: {MCP_PACKAGE}
+              {MCP_URL}
             </span>
             <a
               href={`${GITHUB_URL}`}
@@ -87,20 +87,22 @@ export default function McpPage() {
 
         <Section id="what-it-does" n="01" title="What it does">
           <p className="text-[14px] leading-relaxed text-muted-foreground">
-            The server runs locally over stdio and needs no API key. By default it reads the
-            registry straight from GitHub, so it always reflects the published components. Set{" "}
-            <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">SATORIUI_PATH</code>{" "}
-            to a local checkout if you are developing components yourself.
+            The server is hosted at{" "}
+            <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{MCP_URL}</code>, so there is
+            nothing to install and no API key. It is served from the same registry as the shadcn
+            CLI, so it always matches the published components. Your assistant finds the right
+            component, then runs the shadcn command or writes the files into your project itself.
           </p>
         </Section>
 
         <Section id="claude-code" n="02" title="Claude Code">
           <p className="text-[14px] leading-relaxed text-muted-foreground">
-            Register the server once from your terminal. It becomes available in every session
-            for the current project.
+            Register the server once from your terminal. Add{" "}
+            <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">--scope user</code> to make it
+            available in every project.
           </p>
           <CodeView
-            code={`claude mcp add satoriui -- npx -y ${MCP_PACKAGE}`}
+            code={`claude mcp add --transport http satoriui ${MCP_URL}`}
             filename="terminal"
             showLineNumbers={false}
           />
@@ -108,31 +110,37 @@ export default function McpPage() {
 
         <Section id="claude-desktop" n="03" title="Claude Desktop">
           <p className="text-[14px] leading-relaxed text-muted-foreground">
-            Add the server to <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">claude_desktop_config.json</code>{" "}
-            and restart the app. On Windows the file lives in{" "}
-            <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">%APPDATA%\Claude</code>, on macOS in{" "}
-            <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">~/Library/Application Support/Claude</code>.
+            Open <strong className="font-medium text-foreground">Settings → Connectors</strong>, choose{" "}
+            <strong className="font-medium text-foreground">Add custom connector</strong>, name it Satori UI
+            and paste the server URL. The same connector works on claude.ai.
           </p>
-          <CodeView code={claudeDesktopConfig} filename="claude_desktop_config.json" language="json" />
+          <CodeView code={MCP_URL} filename="Remote MCP server URL" showLineNumbers={false} />
         </Section>
 
         <Section id="cursor" n="04" title="Cursor">
           <p className="text-[14px] leading-relaxed text-muted-foreground">
-            Open Cursor settings, go to MCP and add a new server with the command{" "}
-            <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">npx -y {MCP_PACKAGE}</code>, or
-            drop this into <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">.cursor/mcp.json</code>.
+            Add the server under Cursor settings → MCP, or drop this into{" "}
+            <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">.cursor/mcp.json</code>.
           </p>
           <CodeView code={cursorConfig} filename=".cursor/mcp.json" language="json" />
         </Section>
 
-        <Section id="tools" n="05" title="Tools and prompts">
+        <Section id="vscode" n="05" title="VS Code">
+          <p className="text-[14px] leading-relaxed text-muted-foreground">
+            For GitHub Copilot agent mode, add this to{" "}
+            <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">.vscode/mcp.json</code>.
+          </p>
+          <CodeView code={vscodeConfig} filename=".vscode/mcp.json" language="json" />
+        </Section>
+
+        <Section id="tools" n="06" title="Tools and prompts">
           <div className="grid gap-6 sm:grid-cols-2">
             <DefinitionList heading="Tools" items={TOOLS} />
             <DefinitionList heading="Prompts" items={PROMPTS} />
           </div>
           <p className="text-[14px] leading-relaxed text-muted-foreground">
-            Try asking: <em>“Add the Satori UI pulse button to my pricing page.”</em> The assistant
-            will install the file, tell you which packages to add and show a usage example.
+            Try asking: <em>“Add the Satori UI pro button to my pricing page.”</em> The assistant
+            will run the install command, add the packages and wire up a usage example.
           </p>
         </Section>
       </article>

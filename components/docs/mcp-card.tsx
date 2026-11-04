@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ArrowUpRight, Sparkles } from "lucide-react";
-import { MCP_PACKAGE } from "@/utils/constants";
+import { MCP_URL } from "@/utils/constants";
 import { CopyButton } from "./copy-button";
 
 /** Small promo for the Satori UI MCP server, shown in the docs right rail. */
 export function McpCard() {
-  const command = `npx -y ${MCP_PACKAGE}`;
+  const command = MCP_URL;
   return (
     <div className="relative overflow-hidden rounded-xl border bg-foreground p-4 text-background">
       <div

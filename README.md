@@ -28,7 +28,15 @@ npx shadcn@latest add https://satoriui.site/r/beacon-badge.json
 
 Files land in `components/satori-ui/`. Most components depend on [`motion`](https://motion.dev); the shader components also need `three`, `@react-three/fiber`, `@react-three/drei` and `three-stdlib`. The CLI installs those for you.
 
-An MCP server is also available so AI coding assistants can search and install components directly. See [`../satoriui-mcp`](../satoriui-mcp).
+### MCP server
+
+The site also serves a remote [MCP](https://modelcontextprotocol.io) server at `https://satoriui.site/mcp`, so AI coding assistants can search the registry, read component source and get install commands. Nothing to install:
+
+```bash
+claude mcp add --transport http satoriui https://satoriui.site/mcp
+```
+
+Setup for Claude Desktop, Cursor and VS Code is on [satoriui.site/components/mcp](https://satoriui.site/components/mcp).
 
 ## Design systems
 
@@ -55,6 +63,8 @@ Then import `styles/<name>.css` from your globals and put `ds-<name>` on `<html>
 ```
 app/                 Next.js app router (landing page, docs, demo pages)
   components/        One demo page per component, grouped by category
+  mcp/route.ts       Remote MCP endpoint (Streamable HTTP, stateless)
+lib/mcp/             MCP tools, resources and prompts, read from registry.json
 packages/<name>/     Component source: <name>.tsx plus a small package.json
 design-systems/      Design systems: one scoped stylesheet + extras per system
 components/ui/       shadcn/ui foundation the design systems restyle
