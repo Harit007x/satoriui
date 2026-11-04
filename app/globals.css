@@ -5,7 +5,6 @@
    foundation in components/ui. See design-systems/README.md. */
 @import "../design-systems/cueit/cueit.css";
 @import "../design-systems/skita/skita.css";
-@import "../design-systems/shunry/shunry.css";
 
 @custom-variant dark (&:is(.dark *));
 

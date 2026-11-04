@@ -321,67 +321,6 @@
       ]
     },
     {
-      "name": "shunry",
-      "type": "registry:block",
-      "title": "Shunry design system",
-      "description": "An Apple-inspired system on warm, opaque grounds: a scoped stylesheet that re-skins the shadcn/ui foundation with continuous corners, a ten-step tracked type scale, greige surfaces and a neutral nav scrim, plus a KPI tile, a segmented control, an inset grouped list, a cascade loader and a page header.",
-      "registryDependencies": [
-        "button",
-        "badge",
-        "card",
-        "input",
-        "label",
-        "textarea",
-        "checkbox",
-        "switch",
-        "radio-group",
-        "select",
-        "tabs",
-        "separator",
-        "table",
-        "avatar",
-        "dialog",
-        "tooltip",
-        "dropdown-menu",
-        "skeleton",
-        "progress",
-        "alert",
-        "kbd"
-      ],
-      "files": [
-        {
-          "path": "design-systems/shunry/shunry.css",
-          "type": "registry:file",
-          "target": "~/styles/shunry.css"
-        },
-        {
-          "path": "design-systems/shunry/stat-tile.tsx",
-          "type": "registry:component",
-          "target": "components/satori-ui/shunry/stat-tile.tsx"
-        },
-        {
-          "path": "design-systems/shunry/segmented-control.tsx",
-          "type": "registry:component",
-          "target": "components/satori-ui/shunry/segmented-control.tsx"
-        },
-        {
-          "path": "design-systems/shunry/list-group.tsx",
-          "type": "registry:component",
-          "target": "components/satori-ui/shunry/list-group.tsx"
-        },
-        {
-          "path": "design-systems/shunry/cascade-loader.tsx",
-          "type": "registry:component",
-          "target": "components/satori-ui/shunry/cascade-loader.tsx"
-        },
-        {
-          "path": "design-systems/shunry/page-header.tsx",
-          "type": "registry:component",
-          "target": "components/satori-ui/shunry/page-header.tsx"
-        }
-      ]
-    },
-    {
       "name": "beacon-badge",
       "type": "registry:component",
       "title": "Beacon Badge",

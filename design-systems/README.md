@@ -21,7 +21,6 @@ The systems so far:
 | ------ | ---- | ------ |
 | Cueit  | Apple-inspired: SF Pro / Hanken Grotesk, purple action, orange brand, squircles, a ten-step type scale | StatTile, SegmentedControl, PageHeader |
 | Skita  | Dense workspace: Geist Mono body, Instrument Sans titles, zinc and one green, rings instead of borders, drawn at 110% | StatTile, ListGroup, CascadeLoader, PageHeader |
-| Shunry | Cueit's Apple grammar on warm, opaque grounds: greige sidebar and canvas under white cards, opaque chrome, a neutral nav scrim, a sunken table head, an opt-in colour swap | StatTile, SegmentedControl, ListGroup, CascadeLoader, PageHeader |
 
 ### Rules that bite
 

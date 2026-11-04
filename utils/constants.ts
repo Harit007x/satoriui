@@ -17,7 +17,6 @@ export const DesignSystemsNav: SideNavItem[] = [
   { title: "Overview", path: "/design-systems" },
   { title: "Cueit", name: "cueit", path: "/design-systems/cueit", badge: "new" },
   { title: "Skita", name: "skita", path: "/design-systems/skita", badge: "new" },
-  { title: "Shunry", name: "shunry", path: "/design-systems/shunry", badge: "new" },
 ];
 
 export const ComponentsNavbar: SideNavbar[] = [

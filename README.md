@@ -40,10 +40,10 @@ Setup for Claude Desktop, Cursor and VS Code is on [satoriui.site/components/mcp
 
 ## Design systems
 
-Beyond single components, Satori UI ships complete design systems: the shadcn/ui foundation re-skinned by one scoped stylesheet, plus the few components each system adds. There are three so far: **Cueit**, an Apple-inspired system for SaaS admin surfaces; **Skita**, a dense, monospaced workspace system in zinc and one green; and **Shunry**, Cueit's Apple grammar on warm, opaque greige grounds.
+Beyond single components, Satori UI ships complete design systems: the shadcn/ui foundation re-skinned by one scoped stylesheet, plus the few components each system adds. There are two so far: **Cueit**, an Apple-inspired system for SaaS admin surfaces, and **Skita**, a dense, monospaced workspace system in zinc and one green.
 
 ```bash
-npx shadcn@latest add @satoriui/cueit   # or @satoriui/skita, @satoriui/shunry
+npx shadcn@latest add @satoriui/cueit   # or @satoriui/skita
 ```
 
 Then import `styles/<name>.css` from your globals and put `ds-<name>` on `<html>`. See [`design-systems/README.md`](design-systems/README.md) for how the layers fit together and how to add a system.

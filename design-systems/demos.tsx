@@ -9,17 +9,6 @@ import { OverlaysDemo } from "./cueit/demos/overlays-demo";
 import { PalettesDemo } from "./cueit/demos/palettes-demo";
 import { TableDemo } from "./cueit/demos/table-demo";
 import { TabsDemo } from "./cueit/demos/tabs-demo";
-import { BadgesDemo as ShunryBadgesDemo } from "./shunry/demos/badges-demo";
-import { ButtonsDemo as ShunryButtonsDemo } from "./shunry/demos/buttons-demo";
-import { CardsDemo as ShunryCardsDemo } from "./shunry/demos/cards-demo";
-import { ControlsDemo as ShunryControlsDemo } from "./shunry/demos/controls-demo";
-import { DashboardDemo as ShunryDashboardDemo } from "./shunry/demos/dashboard-demo";
-import { FormsDemo as ShunryFormsDemo } from "./shunry/demos/forms-demo";
-import { LoadingDemo as ShunryLoadingDemo } from "./shunry/demos/loading-demo";
-import { OverlaysDemo as ShunryOverlaysDemo } from "./shunry/demos/overlays-demo";
-import { PalettesDemo as ShunryPalettesDemo } from "./shunry/demos/palettes-demo";
-import { TableDemo as ShunryTableDemo } from "./shunry/demos/table-demo";
-import { TabsDemo as ShunryTabsDemo } from "./shunry/demos/tabs-demo";
 import { BadgesDemo as SkitaBadgesDemo } from "./skita/demos/badges-demo";
 import { ButtonsDemo as SkitaButtonsDemo } from "./skita/demos/buttons-demo";
 import { CardsDemo as SkitaCardsDemo } from "./skita/demos/cards-demo";
@@ -57,13 +46,6 @@ export const DESIGN_SYSTEM_HERO: Record<string, DemoEntry> = {
     blurb: "The foundation plus the four Skita extras: a project home with the panel inset on the sidebar's canvas.",
     file: "dashboard-demo.tsx",
     element: <SkitaDashboardDemo />,
-  },
-  shunry: {
-    id: "overview",
-    title: "A whole screen",
-    blurb: "The foundation plus the five Shunry extras: the sidebar and top bar share the deepest warm ground, the canvas sits a step up, and only cards are white.",
-    file: "dashboard-demo.tsx",
-    element: <ShunryDashboardDemo />,
   },
 };
 
@@ -197,78 +179,6 @@ export const DESIGN_SYSTEM_DEMOS: Record<string, DemoEntry[]> = {
       blurb: "The cascade for work measured in minutes, a skeleton for content on its way, a 4px bar for a known amount.",
       file: "loading-demo.tsx",
       element: <SkitaLoadingDemo />,
-    },
-  ],
-  shunry: [
-    {
-      id: "buttons",
-      title: "Buttons",
-      blurb: "One primary per view. Hover steps the fill one stop darker; press shrinks to 97%; focus is a halo.",
-      file: "buttons-demo.tsx",
-      element: <ShunryButtonsDemo />,
-    },
-    {
-      id: "badges",
-      title: "Badges",
-      blurb: "Outline pills in dense lists so colour does not shout. Status tints come from the tint-* utilities, always named in words.",
-      file: "badges-demo.tsx",
-      element: <ShunryBadgesDemo />,
-    },
-    {
-      id: "forms",
-      title: "Fields",
-      blurb: "10px continuous corners with a visible edge on a white card. Focus turns the edge orange; an error replaces the hint.",
-      file: "forms-demo.tsx",
-      element: <ShunryFormsDemo />,
-    },
-    {
-      id: "controls",
-      title: "Selection controls",
-      blurb: "18px boxes and circles painted orange when on. Settings sit in an inset grouped list with Apple's 51×31 green switch trailing.",
-      file: "controls-demo.tsx",
-      element: <ShunryControlsDemo />,
-    },
-    {
-      id: "tabs",
-      title: "Tabs and segmented control",
-      blurb: "Tabs lift the active trigger off a sunken track. The segmented control slides a raised thumb in its own recessed groove.",
-      file: "tabs-demo.tsx",
-      element: <ShunryTabsDemo />,
-    },
-    {
-      id: "cards",
-      title: "Cards and tiles",
-      blurb: "White cards on the warm canvas: the ground does the lifting. The filled StatTile is the one point of emphasis a row gets.",
-      file: "cards-demo.tsx",
-      element: <ShunryCardsDemo />,
-    },
-    {
-      id: "table",
-      title: "Table",
-      blurb: "A sunken header band of mono-labels, tabular numbers, hairline rows, a quiet hover and a tint for the selected row.",
-      file: "table-demo.tsx",
-      element: <ShunryTableDemo />,
-    },
-    {
-      id: "overlays",
-      title: "Dialog, menu and tooltip",
-      blurb: "Menus and tooltips keep the thick material: they float over content. The dialog is a 24px sheet on the raised ground.",
-      file: "overlays-demo.tsx",
-      element: <ShunryOverlaysDemo />,
-    },
-    {
-      id: "loading",
-      title: "Loading",
-      blurb: "The cascade for work measured in minutes, a skeleton for content on its way, a pill bar for a known amount.",
-      file: "loading-demo.tsx",
-      element: <ShunryLoadingDemo />,
-    },
-    {
-      id: "palettes",
-      title: "Palettes and colour swap",
-      blurb: "Shunry ships with the swap on: orange acts, purple is identity. Turn it off for the unswapped pair; a palette moves the pair and nothing else.",
-      file: "palettes-demo.tsx",
-      element: <ShunryPalettesDemo />,
     },
   ],
 };
