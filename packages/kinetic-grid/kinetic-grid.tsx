@@ -130,11 +130,18 @@ export default function KineticGrid({
   children,
   className,
   globalColor = "default",
+  colorScheme = "dark",
   reducedMotion = "user",
 }: {
   children?: ReactNode;
   className?: string;
   globalColor?: "default" | "monochrome";
+  /**
+   * "dark" draws its own near-black field. "light" draws soft slate lines on
+   * a transparent canvas, so it sits on a light page, and the hover glow
+   * tints rather than darkens. @default "dark"
+   */
+  colorScheme?: "dark" | "light";
   /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
   reducedMotion?: ReducedMotion;
 }) {
@@ -228,22 +235,53 @@ export default function KineticGrid({
       const mouse   = mouseRef.current;
       const ripples = ripplesRef.current;
 
-      const theme = {
-        default: {
-          bg: "#161618",
-          lineActive: { r: 74,  g: 158, b: 255, a: 0.90 },
-          nodeActive: { r: 74,  g: 158, b: 255, a: 1.00 },
-          glow: "74,158,255",
-          ripple: "100,180,255",
-        },
-        monochrome: {
-          bg: "#000000",
-          lineActive: { r: 255, g: 255, b: 255, a: 0.90 },
-          nodeActive: { r: 255, g: 255, b: 255, a: 1.00 },
-          glow: "255,255,255",
-          ripple: "255,255,255",
-        }
-      }[globalColor ?? "default"];
+      // `bg: null` leaves the canvas transparent.
+      const theme =
+        colorScheme === "light"
+          ? {
+              default: {
+                bg: null,
+                dot: "rgba(15,23,42,0.07)",
+                lineBase: { r: 15, g: 23, b: 42, a: 0.075 },
+                nodeBase: { r: 15, g: 23, b: 42, a: 0.16 },
+                lineActive: { r: 59, g: 130, b: 246, a: 0.8 },
+                nodeActive: { r: 37, g: 99, b: 235, a: 1.0 },
+                glow: "96,165,250",
+                ripple: "59,130,246",
+              },
+              monochrome: {
+                bg: null,
+                dot: "rgba(0,0,0,0.07)",
+                lineBase: { r: 0, g: 0, b: 0, a: 0.075 },
+                nodeBase: { r: 0, g: 0, b: 0, a: 0.16 },
+                lineActive: { r: 0, g: 0, b: 0, a: 0.75 },
+                nodeActive: { r: 0, g: 0, b: 0, a: 0.9 },
+                glow: "0,0,0",
+                ripple: "0,0,0",
+              },
+            }[globalColor ?? "default"]
+          : {
+              default: {
+                bg: "#161618",
+                dot: "rgba(255,255,255,0.05)",
+                lineBase: LINE_BASE,
+                nodeBase: { r: 255, g: 255, b: 255, a: 0.2 },
+                lineActive: { r: 74, g: 158, b: 255, a: 0.9 },
+                nodeActive: { r: 74, g: 158, b: 255, a: 1.0 },
+                glow: "74,158,255",
+                ripple: "100,180,255",
+              },
+              monochrome: {
+                bg: "#000000",
+                dot: "rgba(255,255,255,0.05)",
+                lineBase: LINE_BASE,
+                nodeBase: { r: 255, g: 255, b: 255, a: 0.2 },
+                lineActive: { r: 255, g: 255, b: 255, a: 0.9 },
+                nodeActive: { r: 255, g: 255, b: 255, a: 1.0 },
+                glow: "255,255,255",
+                ripple: "255,255,255",
+              },
+            }[globalColor ?? "default"];
 
       const m = getMetrics(W, H);
 
@@ -252,11 +290,13 @@ export default function KineticGrid({
       ctx.clearRect(0, 0, W, H);
 
       // Background
-      ctx.fillStyle = theme.bg;
-      ctx.fillRect(0, 0, W, H);
+      if (theme.bg) {
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, W, H);
+      }
 
       // Static background dot texture
-      ctx.fillStyle = "rgba(255,255,255,0.05)";
+      ctx.fillStyle = theme.dot;
       for (let x = m.dotSpacing / 2; x < W; x += m.dotSpacing) {
         for (let y = m.dotSpacing / 2; y < H; y += m.dotSpacing) {
           ctx.beginPath();
@@ -303,7 +343,7 @@ export default function KineticGrid({
         ctx.beginPath();
         ctx.moveTo(p1.x, p1.y);
         ctx.lineTo(p2.x, p2.y);
-        ctx.strokeStyle = lerpColor(LINE_BASE, theme.lineActive, t);
+        ctx.strokeStyle = lerpColor(theme.lineBase, theme.lineActive, t);
         ctx.lineWidth   = lerpN(0.8, 1.5, t);
         ctx.stroke();
       };
@@ -341,11 +381,7 @@ export default function KineticGrid({
           // Node fill
           ctx.beginPath();
           ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-          ctx.fillStyle = lerpColor(
-            { r: 255, g: 255, b: 255, a: 0.20 },
-            theme.nodeActive,
-            t
-          );
+          ctx.fillStyle = lerpColor(theme.nodeBase, theme.nodeActive, t);
           ctx.fill();
         }
       }
@@ -361,7 +397,7 @@ export default function KineticGrid({
         ctx.stroke();
       }
     },
-    [getWarpedPoint, globalColor]
+    [getWarpedPoint, globalColor, colorScheme]
   );
 
   // ── Setup + animation loop ──────────────────────────────────────────────────
@@ -454,7 +490,9 @@ export default function KineticGrid({
       onMouseDown={preventMultiClickSelect}
       className={cn(
         "relative w-full min-h-screen overflow-clip",
-        globalColor === "monochrome" ? "bg-[#000000]" : "bg-[#161618]",
+        colorScheme === "light"
+          ? "bg-white"
+          : globalColor === "monochrome" ? "bg-[#000000]" : "bg-[#161618]",
         className
       )}
     >
