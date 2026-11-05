@@ -1,11 +1,11 @@
 -> Distribution
 
 - Components ship through the shadcn registry only (public/r, built by pnpm registry:build).
-- packages/*/package.json are private: true, so npm publish refuses them. Do not publish to npm.
+- packages/<name>/ holds only the component source, so there is nothing to publish to npm.
 
 -> Steps to create new component
 
-- Created new component Package
+- Create packages/<name>/<name>.tsx
 - Add the component in registry.json
 - Add it to lib/component-dates.ts, lib/changelog.ts and tests/components.a11y.test.tsx
 - Run pnpm registry:build

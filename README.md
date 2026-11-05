@@ -80,7 +80,7 @@ app/                 Next.js app router (landing page, docs, demo pages)
   mcp/route.ts       Remote MCP endpoint (Streamable HTTP, stateless)
   llms.txt/route.ts  /llms.txt index for agents, built from registry.json
 lib/mcp/             MCP tools, resources and prompts, read from registry.json
-packages/<name>/     Component source: <name>.tsx plus a private package.json
+packages/<name>/     Component source: <name>.tsx
 design-systems/      Design systems: one scoped stylesheet + extras per system
 components/ui/       shadcn/ui foundation the design systems restyle
 components/          Site-only UI (sidebar, code block, showcase shell)
@@ -109,7 +109,7 @@ CI (`.github/workflows/ci.yml`) runs all of these on every push and pull request
 
 ### Adding a component
 
-1. Create `packages/<name>/<name>.tsx` (and a `package.json` next to it, following the existing ones; keep `"private": true`). Gate movement behind `prefers-reduced-motion` like the existing components do.
+1. Create `packages/<name>/<name>.tsx`. Gate movement behind `prefers-reduced-motion` like the existing components do.
 2. Add an item to `registry.json` with its `dependencies`.
 3. Add a demo page under `app/components/(<group>)/<name>/page.tsx`. Use `getComponentSource("<name>")` for the code block; do not paste the source into the page.
 4. Add a sidebar entry in `utils/constants.ts`.
