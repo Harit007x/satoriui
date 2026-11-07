@@ -4,10 +4,11 @@ import {
   createContext,
   useContext,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { flushSync } from "react-dom";
 import { MotionConfig, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 
@@ -42,33 +43,35 @@ export function BlockSystemProvider({
   const [slug, setSlugState] = useState(systems[0]?.slug ?? "");
   const current = systems.find((s) => s.slug === slug) ?? systems[0];
 
-  // Every preview on the page changes system at once, so the change is played
-  // as one crossfade of the page: the new look fades in over the old one
-  // instead of every block snapping. See html.system-switching in globals.css.
-  const setSlug = (next: string) => {
-    if (next === slug) return;
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (!document.startViewTransition || reduce) {
-      setSlugState(next);
-      return;
-    }
-    const root = document.documentElement;
-    root.classList.add("system-switching");
-    const transition = document.startViewTransition(() =>
-      flushSync(() => setSlugState(next)),
-    );
-    transition.finished.finally(() =>
-      root.classList.remove("system-switching"),
-    );
-  };
+  // Only the previews react to a change (see useSystemFade). The rest of the
+  // page stays still and usable, so switching never feels like a reload.
+  const setSlug = (next: string) => setSlugState(next);
 
   return (
     <SystemContext.Provider value={{ systems, current, setSlug }}>
       {children}
     </SystemContext.Provider>
   );
+}
+
+/**
+ * Fades a preview's content in when the system changes, so a block eases into
+ * its new look instead of snapping. Put the ref on the element inside the
+ * scope, so the frame's own background changes straight away.
+ */
+export function useSystemFade<T extends HTMLElement>() {
+  const { current } = useBlockSystem();
+  const ref = useRef<T>(null);
+  const shown = useRef(current.slug);
+  // Before paint, so the new look never shows at full strength first.
+  useLayoutEffect(() => {
+    if (shown.current === current.slug) return;
+    shown.current = current.slug;
+    const el = ref.current;
+    if (!el?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+  }, [current.slug]);
+  return ref;
 }
 
 export function useBlockSystem() {

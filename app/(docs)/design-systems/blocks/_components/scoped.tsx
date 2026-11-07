@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { swallowPlaceholderLinks } from "./block-frame";
-import { useBlockSystem } from "./system-context";
+import { useBlockSystem, useSystemFade } from "./system-context";
 
 /**
  * A non-interactive, scaled-down live render of a block in the current
@@ -17,6 +17,7 @@ import { useBlockSystem } from "./system-context";
 export function ScopedThumb({ children, scale = 0.5 }: { children: ReactNode; scale?: number }) {
   const { current } = useBlockSystem();
   const innerRef = useRef<HTMLDivElement>(null);
+  const fadeRef = useSystemFade<HTMLDivElement>();
   // A transform does not change layout size, so measure the block and give it
   // a box of its scaled height for the centring to work with.
   const [height, setHeight] = useState<number | null>(null);
@@ -42,7 +43,7 @@ export function ScopedThumb({ children, scale = 0.5 }: { children: ReactNode; sc
         current.scopeClass,
       )}
     >
-      <div className="shrink-0" style={height === null ? undefined : { height }}>
+      <div ref={fadeRef} className="shrink-0" style={height === null ? undefined : { height }}>
         <div
           ref={innerRef}
           style={{ width: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: "top left" }}

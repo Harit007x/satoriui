@@ -6,7 +6,7 @@ import { CodeView } from "@/components/docs/code-view";
 import { CopyButton } from "@/components/docs/copy-button";
 import { cn } from "@/lib/utils";
 import { usePreviewTheme } from "@/lib/preview-theme";
-import { SystemSwitcher, useBlockSystem } from "./system-context";
+import { SystemSwitcher, useBlockSystem, useSystemFade } from "./system-context";
 
 export type BlockFile = { path: string; code: string };
 
@@ -26,6 +26,7 @@ export function swallowPlaceholderLinks(e: MouseEvent) {
  */
 export function BlockFrame({ preview, files }: { preview: ReactNode; files: BlockFile[] }) {
   const { current } = useBlockSystem();
+  const fadeRef = useSystemFade<HTMLDivElement>();
   const [tab, setTab] = useState<"preview" | "code">("preview");
   const previewTheme = usePreviewTheme();
   const dark = previewTheme.dark;
@@ -84,7 +85,7 @@ export function BlockFrame({ preview, files }: { preview: ReactNode; files: Bloc
             onClickCapture={swallowPlaceholderLinks}
             className={cn("bg-background p-3 text-foreground transition-colors sm:p-5", current.scopeClass)}
           >
-            {preview}
+            <div ref={fadeRef}>{preview}</div>
           </div>
         </div>
       ) : (
