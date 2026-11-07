@@ -32,30 +32,55 @@ function useShouldReduceMotion(mode: ReducedMotion = "user") {
   return device;
 }
 
-export interface BlurRevealProps {
+export interface BlurRevealProps
+  extends Omit<
+    React.HTMLAttributes<HTMLElement>,
+    "children" | "style" | "onAnimationStart" | "onAnimationEnd" | "onDrag" | "onDragStart" | "onDragEnd"
+  > {
+  /** The text to reveal. Plain text only: it is split into letters. */
   children: string;
+  /** Classes for the text element. */
   className?: string;
+  /** Seconds to wait before the first letter appears. */
   delay?: number;
-  speedReveal?: number;
-  speedSegment?: number;
+  /** Seconds between one letter starting and the next. @default 0.02 */
+  stagger?: number;
+  /** Seconds each letter takes to sharpen and rise. @default 0.6 */
+  duration?: number;
+  /** Show the text. Set to false to blur it back out, and to true again to replay the reveal. */
   trigger?: boolean;
+  /** Called when the last letter has finished. */
   onAnimationComplete?: () => void;
+  /** Called when the reveal begins. */
   onAnimationStart?: () => void;
+  /** The element to render, such as "h1" or "span". */
   as?: keyof React.JSX.IntrinsicElements;
+  /** Inline styles for the text element. */
   style?: React.CSSProperties;
+  /** Wait until the text scrolls into view before revealing it. */
   inView?: boolean;
+  /**
+   * With inView, reveal only the first time. Set to false to replay each time it comes back
+   * into view.
+   */
   once?: boolean;
+  /** Extra space after each letter, as a CSS length or a number of pixels. */
   letterSpacing?: string | number;
-  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  /**
+   * "user" follows a surrounding MotionConfig, then the visitor's reduce-motion setting.
+   * "always" and "never" force the calm or the full version.
+   */
   reducedMotion?: ReducedMotion;
+  /** Ref to the text element. */
+  ref?: React.Ref<HTMLElement>;
 }
 
 const BlurReveal = ({
   children,
   className,
   delay = 0,
-  speedReveal = 1.5,
-  speedSegment = 0.5,
+  stagger: letterStagger = 0.02,
+  duration = 0.6,
   trigger = true,
   onAnimationComplete,
   onAnimationStart,
@@ -65,13 +90,15 @@ const BlurReveal = ({
   once = true,
   letterSpacing,
   reducedMotion = "user",
+  ref,
+  ...props
 }: BlurRevealProps) => {
   const MotionTag = motion[as as keyof typeof motion] as typeof motion.div;
 
   // Reduced motion fades the whole line in at once: no blur, no rise, no stagger.
   const reduce = useShouldReduceMotion(reducedMotion);
-  const stagger = reduce ? 0 : 0.03 / speedReveal;
-  const baseDuration = 0.3 / speedSegment;
+  const stagger = reduce ? 0 : letterStagger;
+  const baseDuration = duration;
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -113,6 +140,8 @@ const BlurReveal = ({
     <AnimatePresence mode="popLayout">
       {trigger && (
         <MotionTag
+          {...props}
+          ref={ref as React.Ref<HTMLDivElement>}
           initial="hidden"
           whileInView={inView ? "visible" : undefined}
           animate={inView ? undefined : "visible"}

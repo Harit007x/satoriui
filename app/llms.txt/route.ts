@@ -1,7 +1,7 @@
 import { DESIGN_SYSTEMS } from "@/design-systems";
 import { docsUrl, kindOf, listItems, registryUrl } from "@/lib/mcp/catalog";
 import { getRegistry } from "@/lib/registry";
-import { GITHUB_URL, MCP_URL, SITE_NAME, SITE_URL } from "@/utils/constants";
+import { MCP_URL, SITE_NAME, SITE_URL } from "@/utils/constants";
 
 /**
  * /llms.txt (https://llmstxt.org): a plain-markdown index of the library for
@@ -18,6 +18,7 @@ function buildLlmsTxt(): string {
   const registry = getRegistry();
   const components = listItems("component");
   const systems = listItems("design-system");
+  const blocks = listItems("block");
 
   const systemLines = systems.map((item) => {
     const ds = DESIGN_SYSTEMS.find((d) => d.slug === item.name);
@@ -29,8 +30,10 @@ function buildLlmsTxt(): string {
     return line(item.title, docsUrl(item), `${item.description ?? ""}${deps}`.trim());
   });
 
+  const blockLines = blocks.map((item) => line(item.title, docsUrl(item), item.description));
+
   const registryLines = registry.items.map((item) =>
-    line(`${item.name}.json`, registryUrl(item.name), kindOf(item) === "design-system" ? "design system" : "component"),
+    line(`${item.name}.json`, registryUrl(item.name), kindOf(item).replace("-", " ")),
   );
 
   return [
@@ -47,6 +50,12 @@ function buildLlmsTxt(): string {
     "",
     ...systemLines,
     "",
+    "## Blocks",
+    "",
+    "Screens and page sections written against the design systems' shared contract, so each one takes the look of whichever system is installed.",
+    "",
+    ...blockLines,
+    "",
     "## Components",
     "",
     ...componentLines,
@@ -60,7 +69,6 @@ function buildLlmsTxt(): string {
     "## Optional",
     "",
     ...registryLines,
-    line("Source code", GITHUB_URL),
     "",
   ].join("\n");
 }

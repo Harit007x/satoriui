@@ -6,6 +6,7 @@ import { cva, VariantProps } from "class-variance-authority";
 import {
   FC,
   HTMLAttributes,
+  type ComponentProps,
   memo,
   ReactNode,
   useEffect,
@@ -170,12 +171,14 @@ const flipClockVariants = cva(
   "relative flex justify-center items-center font-mono font-medium",
   {
     variants: {
+      /** Digit size, from 30px ("sm") to 96px ("xl"). */
       size: {
         sm: "text-3xl space-x-1",
         md: "text-5xl space-x-2",
         lg: "text-6xl space-x-2",
         xl: "text-8xl space-x-3",
       },
+      /** Card colours, from your shadcn theme tokens. */
       variant: {
         default: "",
         secondary: "",
@@ -194,11 +197,17 @@ const flipClockVariants = cva(
 interface FlipClockProps
   extends
     VariantProps<typeof flipClockVariants>,
-    HTMLAttributes<HTMLDivElement> {
+    ComponentProps<"div"> {
+  /** Count down to targetDate instead of showing the current time. */
   countdown?: boolean;
+  /** The moment to count down to. Used only when countdown is true. The clock stops at zero. */
   targetDate?: Date;
+  /** When to show a days column in a countdown. "auto" shows it while at least a day is left. */
   showDays?: "auto" | "always" | "never";
-  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  /**
+   * "user" follows a surrounding MotionConfig, then the visitor's reduce-motion setting.
+   * "always" and "never" force the calm or the full version.
+   */
   reducedMotion?: ReducedMotion;
 }
 
@@ -242,30 +251,36 @@ const FlipClock = ({
   showDays = "auto",
   reducedMotion = "user",
   className,
+  style,
   ...props
 }: FlipClockProps) => {
   // Reduced motion changes digits in place instead of flipping the cards.
   const reduce = useShouldReduceMotion(reducedMotion);
-  const [time, setTime] = useState<TimeLeft>(getTime(countdown, targetDate));
+  // null until mounted. The page may be rendered ahead of time, on a server
+  // whose clock (and time zone) is not the visitor's, so the first digits
+  // come from the browser. Until then the cards hold their space, hidden.
+  const [timeOrNull, setTime] = useState<TimeLeft | null>(null);
+  const time = timeOrNull ?? { days: 0, hours: 0, minutes: 0, seconds: 0 };
+  // Part of each card's key, so the cards start afresh on the first real
+  // time instead of flipping up from the placeholder zeros.
+  const phase = timeOrNull ? "live" : "wait";
 
   useEffect(() => {
-    // Run a faster heartbeat (250ms) to catch the second rollover immediately
-    const timer = setInterval(() => {
+    const tick = () => {
       const nextTime = getTime(countdown, targetDate);
-
-      // Only update state if the seconds actually changed to prevent unnecessary re-renders
-      setTime((prev) => {
-        if (
-          prev.seconds === nextTime.seconds &&
-          prev.minutes === nextTime.minutes
-        ) {
-          return prev;
-        }
-        return nextTime;
-      });
-    }, 250); // 4fps check is plenty
-
-    return () => clearInterval(timer);
+      // Only update when the time shown changes, to skip needless renders.
+      setTime((prev) =>
+        prev && prev.seconds === nextTime.seconds && prev.minutes === nextTime.minutes ? prev : nextTime,
+      );
+    };
+    // The first tick straight after mount, then four checks a second, so a
+    // second's rollover shows at once.
+    const first = setTimeout(tick, 0);
+    const timer = setInterval(tick, 250);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
   }, [countdown, targetDate]);
 
   const daysStr = String(time.days).padStart(3, "0");
@@ -281,6 +296,7 @@ const FlipClock = ({
     <div
       className={cn(flipClockVariants({ size, variant }), className)}
       role="timer"
+      style={timeOrNull ? style : { ...style, visibility: "hidden" }}
       {...props}
     >
       {/* The digits are hidden from screen readers; this is what they read. */}
@@ -295,7 +311,7 @@ const FlipClock = ({
         <>
           {daysStr.split("").map((digit, i) => (
             <FlipUnit
-              key={`d-${i}`}
+              key={`${phase}-d-${i}`}
               digit={digit}
               size={size}
               variant={variant}
@@ -309,7 +325,7 @@ const FlipClock = ({
       {/* Hours */}
       {hoursStr.split("").map((digit, index) => (
         <FlipUnit
-          key={`hour-${index}`}
+          key={`${phase}-hour-${index}`}
           digit={digit}
           size={size}
           variant={variant}
@@ -322,7 +338,7 @@ const FlipClock = ({
       {/* Minutes */}
       {minutesStr.split("").map((digit, index) => (
         <FlipUnit
-          key={`minute-${index}`}
+          key={`${phase}-minute-${index}`}
           digit={digit}
           size={size}
           variant={variant}
@@ -335,7 +351,7 @@ const FlipClock = ({
       {/* Seconds */}
       {secondsStr.split("").map((digit, index) => (
         <FlipUnit
-          key={`second-${index}`}
+          key={`${phase}-second-${index}`}
           digit={digit}
           size={size}
           variant={variant}

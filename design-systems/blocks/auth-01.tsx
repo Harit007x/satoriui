@@ -35,7 +35,7 @@ export type Auth01Props = Omit<React.ComponentProps<"div">, "children"> & {
 };
 
 export function Auth01({
-  brand = "Northwind",
+  brand = "Duebird",
   action,
   signUpHref = "#",
   forgotHref = "#",
@@ -108,7 +108,7 @@ export function Auth01({
             </blockquote>
             <figcaption className="ds-small">
               <span className="block font-medium">Ines Okafor</span>
-              <span className="text-muted-foreground">Head of finance, Lumen Labs</span>
+              <span className="text-muted-foreground">Head of finance, Kettle & Fern</span>
             </figcaption>
           </figure>
           <dl className="grid grid-cols-3 gap-4">

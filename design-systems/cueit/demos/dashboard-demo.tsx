@@ -91,11 +91,11 @@ export function DashboardDemo() {
           </nav>
           <div className="mt-auto flex items-center gap-2.5 @4xl:px-2 @4xl:py-1.5">
             <Avatar className="size-7">
-              <AvatarFallback>MK</AvatarFallback>
+              <AvatarFallback>ID</AvatarFallback>
             </Avatar>
             <div className="hidden min-w-0 @4xl:block">
-              <p className="truncate text-subhead font-medium">Mara Kim</p>
-              <p className="mono-value truncate text-tertiary">mara@studio.co</p>
+              <p className="truncate text-subhead font-medium">Inês Duarte</p>
+              <p className="mono-value truncate text-tertiary">ines@studio.co</p>
             </div>
           </div>
         </aside>

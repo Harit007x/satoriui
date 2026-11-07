@@ -20,7 +20,7 @@ export function DsDemo({
   const Heading = headingLevel;
 
   return (
-    <section id={demo.id} className="scroll-mt-24 space-y-4">
+    <section id={demo.id} className="scroll-mt-24 lg:scroll-mt-10 space-y-4">
       <div className="space-y-1">
         <Heading className="text-lg font-semibold leading-tight tracking-tight text-foreground">
           {demo.title}

@@ -128,7 +128,7 @@ function ReducedMotionDemo() {
     <div className="flex w-full flex-col items-center gap-6 px-6">
       <MotionConfig reducedMotion={reduce ? "always" : "never"}>
         <div className="flex flex-col items-center gap-4">
-          <BeaconBadge label="Live preview" beaconColor="green" />
+          <BeaconBadge color="#10b981">Live preview</BeaconBadge>
           <ShimmerText className="text-xl font-semibold tracking-tight">Generating your report…</ShimmerText>
         </div>
       </MotionConfig>

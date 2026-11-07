@@ -171,7 +171,7 @@ export const DESIGN_SYSTEM_DEMOS: Record<string, DemoEntry[]> = {
     {
       id: "cards",
       title: "Cards and lists",
-      blurb: "Cards take a 10% ring instead of a border. The filled StatTile is the one green surface a row gets.",
+      blurb: "Cards take a 10% ring instead of a border. Only one StatTile per row is filled green, so it stands out.",
       file: "cards-demo.tsx",
       element: <SkitaCardsDemo />,
     },

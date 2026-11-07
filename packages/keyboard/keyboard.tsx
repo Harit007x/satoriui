@@ -39,27 +39,32 @@ function useShouldReduceMotion(mode: ReducedMotion = "user") {
   return device;
 }
 
-interface KeyboardUIProps extends ComponentProps<"div"> {
-  /** Type `animatedString` on the keys, on a loop. */
-  keyAnimationToggle?: boolean;
-  animatedString?: string;
-  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+interface KeyboardProps extends ComponentProps<"div"> {
+  /**
+   * Text the keyboard types by itself, on a loop: each character lights its key in turn.
+   * Leave it out for a keyboard that only lights up under real typing.
+   */
+  text?: string;
+  /**
+   * "user" follows a surrounding MotionConfig, then the visitor's reduce-motion setting.
+   * "always" and "never" force the calm or the full version.
+   */
   reducedMotion?: ReducedMotion;
 }
 
-const KeyboardUI = ({
-  keyAnimationToggle = false,
-  animatedString = "SATORI UI",
+const Keyboard = ({
+  text,
   reducedMotion = "user",
   className,
   ...props
-}: KeyboardUIProps) => {
+}: KeyboardProps) => {
+  const animatedString = text ?? "";
   const [activeKey, setActiveKey] = useState<string | null>(null);
   // The self-typing loop never ends, so reduced motion leaves the keys at rest.
   const reduce = useShouldReduceMotion(reducedMotion);
 
   useEffect(() => {
-    if (!keyAnimationToggle || !animatedString || reduce) return;
+    if (!animatedString || reduce) return;
 
     let isMounted = true;
     let currentIndex = 0;
@@ -93,7 +98,7 @@ const KeyboardUI = ({
       isMounted = false;
       clearTimeout(timeoutId);
     };
-  }, [keyAnimationToggle, animatedString, reduce]);
+  }, [animatedString, reduce]);
 
   const getKeyClass = (keyTrigger: string, baseClass: string) => {
     const isActive = activeKey === keyTrigger;
@@ -183,7 +188,7 @@ const KeyboardUI = ({
         </div>
 
         <div className="flex w-full gap-0.5 sm:gap-1 md:gap-2 h-8 sm:h-10 md:h-12">
-          {["ctrl", "opt", "hpOS"].map((k) => (
+          {["ctrl", "opt", "cmd"].map((k) => (
             <div
               key={k}
               className={getKeyClass(k.toUpperCase() + "_L", "flex-[1.25] bg-neutral-200/80 dark:bg-neutral-700/80 rounded sm:rounded-md md:rounded-lg flex items-center justify-start pl-1 sm:pl-2 md:pl-4 pr-2 text-neutral-900 dark:text-neutral-100 text-xs sm:text-sm md:text-lg font-normal hover:bg-neutral-300/80 dark:hover:bg-neutral-600/80 transition-colors cursor-default")}
@@ -192,7 +197,7 @@ const KeyboardUI = ({
             </div>
           ))}
           <div className={getKeyClass("SPACE", "flex-[6.5] bg-white dark:bg-neutral-800 rounded sm:rounded-md md:rounded-lg shadow-sm dark:shadow-neutral-900/50 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors cursor-default")} />
-          {["hpOS", "opt", "ctrl"].map((k) => (
+          {["cmd", "opt", "ctrl"].map((k) => (
             <div
               key={k}
               className={getKeyClass(k.toUpperCase() + "_R", "flex-[1.25] bg-neutral-200/80 dark:bg-neutral-700/80 rounded sm:rounded-md md:rounded-lg flex items-center justify-start pl-1 sm:pl-2 md:pl-4 pr-2 text-neutral-900 dark:text-neutral-100 text-xs sm:text-sm md:text-lg font-normal hover:bg-neutral-300/80 dark:hover:bg-neutral-600/80 transition-colors cursor-default")}
@@ -206,4 +211,4 @@ const KeyboardUI = ({
   );
 };
 
-export default KeyboardUI;
+export default Keyboard;

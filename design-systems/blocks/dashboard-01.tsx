@@ -68,7 +68,7 @@ const TONE: Record<InvoiceStatus, string> = {
 };
 
 const INVOICES: { id: string; customer: string; status: InvoiceStatus; amount: string; date: string }[] = [
-  { id: "INV-2041", customer: "Lumen Labs", status: "Paid", amount: "$2,400.00", date: "Nov 4" },
+  { id: "INV-2041", customer: "Kettle & Fern", status: "Paid", amount: "$2,400.00", date: "Nov 4" },
   { id: "INV-2040", customer: "Fieldnote", status: "Pending", amount: "$860.00", date: "Nov 3" },
   { id: "INV-2039", customer: "Harbor & Co", status: "Overdue", amount: "$1,120.00", date: "Oct 28" },
   { id: "INV-2038", customer: "Quill Studio", status: "Refunded", amount: "$240.00", date: "Oct 26" },
@@ -77,7 +77,7 @@ const INVOICES: { id: string; customer: string; status: InvoiceStatus; amount: s
 export function Dashboard01({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <AppShell
-      brand="Northwind"
+      brand="Duebird"
       nav={NAV}
       secondary={{
         label: "Workspaces",
@@ -86,7 +86,7 @@ export function Dashboard01({ className, ...props }: React.ComponentProps<"div">
           { label: "Staging", icon: FlaskConical, href: "#" },
         ],
       }}
-      user={{ name: "Mara Kim", detail: "mara@northwind.co", initials: "MK" }}
+      user={{ name: "Tomás Ruiz", detail: "tomas@duebird.app", initials: "TR" }}
       topbar={
         <>
           <label className="relative flex w-full max-w-60 items-center">

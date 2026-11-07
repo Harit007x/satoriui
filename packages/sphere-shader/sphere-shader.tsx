@@ -1,7 +1,7 @@
 "use client";
 
 import { MotionConfigContext } from "motion/react";
-import { useRef, useMemo, useSyncExternalStore, useContext, useLayoutEffect } from "react";
+import { useRef, useMemo, useSyncExternalStore, useContext, useLayoutEffect, useEffect, useState } from "react";
 import { Canvas, useFrame, useThree, extend } from "@react-three/fiber";
 import { OrbitControls, Effects } from "@react-three/drei";
 import { UnrealBloomPass, type OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -35,6 +35,39 @@ function useShouldReduceMotion(mode: ReducedMotion = "user") {
   if (mode !== "user") return mode === "always";
   if (config === "always" || config === "never") return config === "always";
   return device;
+}
+
+
+/**
+ * Calls onChange(true) while `element` is on screen (or within 200px of it)
+ * and the tab is showing, and onChange(false) otherwise, so an animation
+ * loop can sleep while nobody can see it. Returns a function that stops
+ * watching.
+ */
+function watchVisibility(element: Element, onChange: (visible: boolean) => void) {
+  let onScreen = true;
+  let last: boolean | null = null;
+  const update = () => {
+    const visible = onScreen && document.visibilityState === "visible";
+    if (visible !== last) onChange((last = visible));
+  };
+  const observer =
+    typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(
+          ([entry]) => {
+            onScreen = entry.isIntersecting;
+            update();
+          },
+          { rootMargin: "200px" },
+        )
+      : null;
+  observer?.observe(element);
+  document.addEventListener("visibilitychange", update);
+  update();
+  return () => {
+    observer?.disconnect();
+    document.removeEventListener("visibilitychange", update);
+  };
 }
 
 // Extend Three.js with UnrealBloomPass
@@ -97,10 +130,14 @@ const ParticleSwarm = ({ reduce = false }: { reduce?: boolean }) => {
   );
   const geometry = useMemo(() => new THREE.TetrahedronGeometry(0.25), []);
 
-  useFrame((state) => {
+  // Time only advances while frames are drawn, so after the canvas sleeps
+  // off-screen the swarm carries on from where it stopped.
+  const elapsed = useRef(0);
+  useFrame((_, delta) => {
     if (!meshRef.current) return;
+    elapsed.current += Math.min(delta, 0.1);
     // Reduced motion holds the moon still; it can still be dragged and zoomed.
-    const time = reduce ? 0 : state.clock.getElapsedTime() * speedMult;
+    const time = reduce ? 0 : elapsed.current * speedMult;
 
     for (let i = 0; i < count; i++) {
       const radius = RADIUS;
@@ -209,30 +246,48 @@ const FitCamera = ({ fill }: { fill: number }) => {
   return null;
 };
 
-const SphereShader = ({
-  className,
-  fill = 0.8,
-  reducedMotion = "user",
-}: {
+interface SphereShaderProps extends React.ComponentProps<"div"> {
+  /**
+   * Classes for the wrapper. Give it a size: the canvas fills it. The black background can
+   * be swapped for another, such as "bg-transparent".
+   */
   className?: string;
   /**
    * How much of the container's shorter side the moon spans, from 0.1 to
    * 1.5 (above 1 it overflows the edges). @default 0.8
    */
   fill?: number;
-  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  /**
+   * "user" follows a surrounding MotionConfig, then the visitor's reduce-motion setting.
+   * "always" and "never" force the calm or the full version.
+   */
   reducedMotion?: ReducedMotion;
-}) => {
-  const reduce = useShouldReduceMotion(reducedMotion);
-  return (
-    <div className={cn("relative w-full h-screen bg-black overflow-hidden", className)}>
-      {/* Optional overlay text */}
-      {/* <div className="absolute bottom-4 left-4 text-white/30 text-xs font-mono z-10">
-        Procedural Moon • {new Date().getFullYear()}
-      </div> */}
+}
 
-      {/* Canvas container */}
+const SphereShader = ({
+  className,
+  fill = 0.8,
+  reducedMotion = "user",
+  ...props
+}: SphereShaderProps) => {
+  const reduce = useShouldReduceMotion(reducedMotion);
+
+  // Renders only while the moon can be seen: scrolled away or in a hidden
+  // tab, the 3000-particle frame loop stops.
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node) return;
+    return watchVisibility(node, setVisible);
+  }, []);
+
+  return (
+    <div className={cn("relative w-full overflow-hidden bg-black", className)} {...props}>
+      {/* Watched for visibility; the wrapper's own ref stays free for the caller. */}
+      <div ref={sentinelRef} aria-hidden="true" className="pointer-events-none absolute inset-0" />
       <Canvas
+        frameloop={visible ? "always" : "never"}
         aria-hidden="true"
         camera={{ position: [0, 0, 100], fov: 60 }}
         className="w-full h-full"

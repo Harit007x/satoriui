@@ -54,7 +54,7 @@ Satori UI is a shadcn/ui registry of animated React components (Motion + Tailwin
 | Hacker / decrypt / scramble text | `encoded-reveal` | `typewriter-loop` |
 | Headline that slides up word by word or line by line | `slide-up-reveal` | `blur-reveal` |
 | Text that comes into focus from a blur | `blur-reveal` | `slide-up-reveal` |
-| Shimmering "loading" or premium label | `shimmer-text` | `beacon-badge` |
+| Shimmering "loading" or "thinking" label | `shimmer-text` | `beacon-badge` |
 | Primary CTA button with a pixel arrow | `pro-button` | `cyberpunk-button` |
 | Futuristic / glitch / sci-fi button | `cyberpunk-button` | `pro-button` |
 | Clock or countdown timer (launch date, sale end) | `flip-clock` (`countdown` + `targetDate`) | custom interval code |
@@ -69,12 +69,17 @@ Satori UI is a shadcn/ui registry of animated React components (Motion + Tailwin
 
 ## Component notes
 
-- **Buttons** (`pro-button`, `cyberpunk-button`) accept every native `<button>` prop: `onClick`, `type`, `disabled`, `className`. Pass the label as children. They default to `type="button"`, so set `type="submit"` inside forms.
-- **Text components** take their text as `children` (a string), except `typewriter-loop` (`leadText` + `morphingText={[...]}`) and `beacon-badge` (`label`). Screen readers get the plain text; the animated letters are hidden from them.
-- **Reveals** (`blur-reveal`, `slide-up-reveal`, `encoded-reveal`) play on mount. Set `inView` to start when scrolled into view, and `once={false}` to replay.
+Every component follows the same prop rules, so what works on one works on the rest:
+
+- **Content is `children`.** Button labels, badge text, the text to reveal, and the fixed part of `typewriter-loop` (its cycling words go in `words={[...]}`). Screen readers get the plain text; the animated letters are hidden from them.
+- **Colour.** Text components take the colour of the surrounding text, so set it with a `text-*` class. Components that draw take `color` as any CSS colour, including a theme variable such as `color="var(--primary)"`, and `<part>Color` for a second colour (`accentColor`, `pixelColor`, `backgroundColor`). Grids draw in the current text colour by default and have no background of their own: set one with `className` (for example `bg-neutral-950 text-white`).
+- **Timing is in seconds:** `delay` before it starts, `duration` for one run, `stagger` between letters or words. Shaders use `speed`, a rate where higher is faster.
+- **Sizes** are `size="xs" | "sm" | "md" | "lg" | "xl"` (each component supports a subset), with `"md"` the default.
+- **Element props.** `className`, `style`, `id`, `aria-*`, `data-*`, event handlers and `ref` go to the component's root element. Buttons accept every native `<button>` prop and default to `type="button"`, so set `type="submit"` inside forms.
+- **Reveals** (`blur-reveal`, `slide-up-reveal`, `encoded-reveal`) play on mount. Set `inView` to start when scrolled into view, and `once={false}` to replay. On `blur-reveal` and `slide-up-reveal`, `trigger={false}` hides the text and `trigger={true}` plays it again; `onAnimationStart` and `onAnimationComplete` report progress.
 - **`flip-clock`** shows the current time by default. Use `countdown` with `targetDate={new Date(...)}` for a countdown, and `size` / `variant` for looks. It is a quiet `role="timer"`.
-- **Grid backgrounds** (`kinetic-grid`, `repelling-grid`) wrap your content: pass it as children. **Shaders** (`fluid-shader`, `sphere-shader`) fill their parent, so give the parent a size and layer content above them. All four are decorative and hidden from assistive technology.
-- **`scroll-tracker`** tracks the page; pass `targetContainer={ref}` to track a scroll container instead.
+- **Grid backgrounds** (`kinetic-grid`, `repelling-grid`) wrap your content: pass it as children. They and the **shaders** (`fluid-shader`, `sphere-shader`) fill their own box, so give them a height with `className`. All four are decorative and hidden from assistive technology.
+- **`scroll-tracker`** tracks the page; pass `container={ref}` to track a scroll container instead.
 - Use `className` for layout and small style changes. Do not fork a component's internals unless the user asks.
 
 ## Reduced motion

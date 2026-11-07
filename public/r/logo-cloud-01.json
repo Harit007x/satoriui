@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "logo-cloud-01",
+  "title": "Logo cloud",
+  "description": "A strip of four proof points, each a muted icon, a name and one line, split by hairline dividers: backs the page up without competing with it. Renders in any Satori UI design system (cueit, skita, folio or a generated one): install a system first.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "files": [
+    {
+      "path": "design-systems/blocks/logo-cloud-01.tsx",
+      "content": "import * as React from \"react\";\r\nimport { Activity, Globe, ShieldCheck, Zap } from \"lucide-react\";\r\nimport { cn } from \"@/lib/utils\";\r\n\r\n/**\r\n * A strip of short proof points: each a muted line icon, a name and one\r\n * line, centred in its own column with a hairline between columns. It sits\r\n * quietly under a hero or between sections, so it backs the page up\r\n * without competing with it.\r\n *\r\n * Written against the block contract only, so it takes the look of\r\n * whichever design system scopes it. Pass your own `items`; any lucide\r\n * icon (or an SVG of a real mark) works as the icon.\r\n */\r\n\r\nexport type LogoCloudItem = {\r\n  /** A line icon or mark. Leave unset to show the text alone. */\r\n  icon?: React.ReactNode;\r\n  title: string;\r\n  description?: string;\r\n};\r\n\r\nconst SAMPLE: LogoCloudItem[] = [\r\n  { icon: <Zap />, title: \"Lightning Fast\", description: \"Blazing fast edge performance.\" },\r\n  { icon: <ShieldCheck />, title: \"Secure by Design\", description: \"Security by design, zero config.\" },\r\n  { icon: <Activity />, title: \"Real-time Sync\", description: \"Real-time sync across devices.\" },\r\n  { icon: <Globe />, title: \"Global Scale\", description: \"Instant global deployment.\" },\r\n];\r\n\r\nexport type LogoCloud01Props = React.ComponentProps<\"section\"> & {\r\n  items?: LogoCloudItem[];\r\n};\r\n\r\nexport function LogoCloud01({ items = SAMPLE, className, ...props }: LogoCloud01Props) {\r\n  return (\r\n    <section className={cn(\"@container/logos w-full px-6 py-12 @3xl/logos:py-16\", className)} {...props}>\r\n      {/* One column on narrow screens (hairlines between rows), two then\r\n          four columns as room allows (hairlines between columns). */}\r\n      <ul className=\"mx-auto grid max-w-5xl grid-cols-1 @lg/logos:grid-cols-2 @lg/logos:gap-y-6 @3xl/logos:grid-cols-4 @3xl/logos:gap-y-10\">\r\n        {items.map((item) => (\r\n          <li\r\n            key={item.title}\r\n            className={cn(\r\n              \"flex flex-col items-center px-6 py-6 text-center\",\r\n              \"not-first:border-t\",\r\n              \"@lg/logos:not-first:border-t-0 @lg/logos:even:border-l\",\r\n              \"@3xl/logos:border-l @3xl/logos:[&:nth-child(4n+1)]:border-l-0\",\r\n            )}\r\n          >\r\n            {item.icon && (\r\n              <span aria-hidden=\"true\" className=\"mb-4 text-muted-foreground [&_svg]:size-6 [&_svg]:stroke-[1.5]\">\r\n                {item.icon}\r\n              </span>\r\n            )}\r\n            <h3 className=\"ds-text font-medium text-foreground [--ds-text-size:1rem]\">{item.title}</h3>\r\n            {item.description && (\r\n              <p className=\"ds-small mt-1.5 text-pretty text-muted-foreground\">{item.description}</p>\r\n            )}\r\n          </li>\r\n        ))}\r\n      </ul>\r\n    </section>\r\n  );\r\n}\r\n",
+      "type": "registry:component",
+      "target": "components/satori-ui/blocks/logo-cloud-01.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

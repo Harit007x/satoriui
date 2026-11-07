@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
   useContext,
   type ComponentProps,
+  type ReactNode,
 } from "react";
 import { cn } from "@/lib/utils";
 
@@ -40,47 +41,37 @@ function useShouldReduceMotion(mode: ReducedMotion = "user") {
   return device;
 }
 
-
-type PixelColor = "lime" | "bloodred" | "sky";
-type PixelShade = "white" | "black";
-type ButtonSize = "sm" | "md" | "lg";
+type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 interface CyberpunkButtonProps extends ComponentProps<"button"> {
-  buttonColor?: PixelColor;
-  pixelColor?: PixelShade;
-  /** Label. `children` takes precedence when both are given. */
-  buttonText?: string;
-  /** Height step: 44, 52 or 64px tall. @default "lg" */
+  /** The label. */
+  children?: ReactNode;
+  /**
+   * Colour of the box that opens across the button, as any CSS colour, including a theme
+   * variable such as `var(--primary)`. @default "#ccff00"
+   */
+  color?: string;
+  /**
+   * Colour of the arrow's pixels. Unlit pixels show it at half strength. Use a light colour
+   * on a dark box. @default "#0f0f0f"
+   */
+  pixelColor?: string;
+  /** Height step: 28, 36, 48 or 60px tall, the same steps as ProButton. @default "md" */
   size?: ButtonSize;
-  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  /**
+   * "user" follows a surrounding MotionConfig, then the visitor's reduce-motion setting.
+   * "always" and "never" force the calm or the full version.
+   */
   reducedMotion?: ReducedMotion;
 }
 
-const colorMap: Record<PixelColor, string> = {
-  lime: "#ccff00",
-  bloodred: "#f03030",
-  sky: "#007bff",
-};
-
-const gradientMap: Record<PixelColor, string> = {
-  lime: "linear-gradient(to bottom, #ccff00, #b3e600)",
-  bloodred: "linear-gradient(to bottom, #f03030, #e11d2e)",
-  sky: "linear-gradient(to bottom, #007bff, #0056b3)",
-};
-
-const pixelShadeMap: Record<PixelShade, { active: string; inactive: string }> =
-  {
-    white: {
-      active: "rgba(255,255,255,1)",
-      inactive: "rgba(255,255,255,0.55)",
-    },
-    black: {
-      active: "rgba(15,15,15,1)",
-      inactive: "rgba(15,15,15,0.55)",
-    },
-  };
-
-/** Every measurement for one size step, in px. "lg" is the original button. */
+/**
+ * Every measurement for one size step, in px. The steps match ProButton's,
+ * 28, 36, 48 and 60px tall, so the two buttons line up at every size; "md"
+ * matches ProButton's "md" exactly (a 40px box, 14px text). The corners stay
+ * Cyberpunk's own, tighter than ProButton's.
+ * `box` is always height - 2 * (inset + 1), so the coloured box stays square.
+ */
 const sizeMap: Record<
   ButtonSize,
   {
@@ -90,14 +81,17 @@ const sizeMap: Record<
     radius: number;
     innerRadius: number;
     font: number;
+    /** Space between the box and the label. */
+    labelGap: number;
     padRight: number;
     pixel: number;
     gap: number;
   }
 > = {
-  sm: { height: 44, inset: 4, box: 36, radius: 10, innerRadius: 7, font: 14, padRight: 16, pixel: 2, gap: 2 },
-  md: { height: 52, inset: 4, box: 44, radius: 11, innerRadius: 8, font: 16, padRight: 20, pixel: 3, gap: 2 },
-  lg: { height: 64, inset: 4, box: 56, radius: 12, innerRadius: 8, font: 18, padRight: 24, pixel: 3, gap: 2 },
+  xs: { height: 28, inset: 2, box: 22, radius: 8, innerRadius: 5, font: 12, labelGap: 8, padRight: 12, pixel: 2, gap: 1 },
+  sm: { height: 36, inset: 2, box: 30, radius: 10, innerRadius: 7, font: 13, labelGap: 10, padRight: 14, pixel: 2, gap: 2 },
+  md: { height: 48, inset: 3, box: 40, radius: 12, innerRadius: 8, font: 14, labelGap: 12, padRight: 16, pixel: 3, gap: 2 },
+  lg: { height: 60, inset: 3, box: 52, radius: 14, innerRadius: 10, font: 16, labelGap: 14, padRight: 20, pixel: 4, gap: 2 },
 };
 
 const ROWS = 5;
@@ -108,10 +102,9 @@ const SPACING = 5;
 const FALLBACK_COLS = 30;
 
 const CyberpunkButton = ({
-  buttonColor = "lime",
-  pixelColor = "black",
-  buttonText = "Book a demo",
-  size = "lg",
+  color = "#ccff00",
+  pixelColor = "#0f0f0f",
+  size = "md",
   reducedMotion = "user",
   children,
   className,
@@ -184,7 +177,10 @@ const CyberpunkButton = ({
     return { active: isHead || isDiagonal, arrowIndex };
   };
 
-  const pixelColors = pixelShadeMap[pixelColor];
+  const pixelColors = {
+    active: pixelColor,
+    inactive: `color-mix(in srgb, ${pixelColor} 55%, transparent)`,
+  };
 
   const renderPixels = (cols: number, colorFor: (r: number, c: number) => string) => (
     <div style={{ display: "grid", gap: `${s.gap}px` }}>
@@ -262,7 +258,7 @@ const CyberpunkButton = ({
           minWidth: 0,
           overflow: "hidden",
           textOverflow: "ellipsis",
-          paddingLeft: `${s.box + 16}px`,
+          paddingLeft: `${s.box + s.labelGap}px`,
           paddingRight: `${s.padRight}px`,
           whiteSpace: "nowrap",
           color: "white",
@@ -276,10 +272,10 @@ const CyberpunkButton = ({
             isHovered && !reduce ? "translateX(-8px)" : "translateX(0)",
         }}
       >
-        {children ?? buttonText}
+        {children}
       </div>
 
-      {/* COLORED BOX */}
+      {/* The coloured box. It opens across the button on hover. */}
       <div
         aria-hidden="true"
         style={{
@@ -294,8 +290,10 @@ const CyberpunkButton = ({
           alignItems: "center",
           justifyContent: "center",
           overflow: "hidden",
-          backgroundColor: colorMap[buttonColor],
-          backgroundImage: isHovered ? gradientMap[buttonColor] : "none",
+          backgroundColor: color,
+          backgroundImage: isHovered
+            ? `linear-gradient(to bottom, ${color}, color-mix(in oklab, ${color}, black 12%))`
+            : "none",
         }}
       >
         {isHovered

@@ -19,6 +19,9 @@
       }
     ],
     "paths": {
+      "@/components/satori-ui/blur-reveal": ["./packages/blur-reveal/blur-reveal.tsx"],
+      "@/components/satori-ui/kinetic-grid": ["./packages/kinetic-grid/kinetic-grid.tsx"],
+      "@/components/satori-ui/slide-up-reveal": ["./packages/slide-up-reveal/slide-up-reveal.tsx"],
       "@/components/satori-ui/*": ["./design-systems/*"],
       "@/*": ["./*"]
     }

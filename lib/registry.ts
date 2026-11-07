@@ -18,6 +18,8 @@ export type RegistryItem = {
   devDependencies?: string[];
   registryDependencies?: string[];
   files: RegistryFile[];
+  /** `usage` is a hand-written JSX example, shown in the docs and the MCP server. */
+  meta?: { usage?: string };
 };
 
 type Registry = { name: string; homepage: string; items: RegistryItem[] };
@@ -68,15 +70,25 @@ export function getExportInfo(name: string, source: string): ExportInfo {
   return { identifier: toPascal(name), isDefault: true, acceptsChildren };
 }
 
-export function buildUsageSnippet(target: string, info: ExportInfo): string {
+/**
+ * A complete file that imports the component and renders it. `usage` is the
+ * item's hand-written JSX from registry.json (meta.usage); without one, a bare
+ * element is generated.
+ */
+export function buildUsageSnippet(target: string, info: ExportInfo, usage?: string): string {
   const modulePath = "@/" + target.replace(/\.tsx?$/, "");
   const importLine = info.isDefault
     ? `import ${info.identifier} from "${modulePath}";`
     : `import { ${info.identifier} } from "${modulePath}";`;
 
-  const jsx = info.acceptsChildren
-    ? `    <${info.identifier}>\n      {/* your content */}\n    </${info.identifier}>`
-    : `    <${info.identifier} />`;
+  const jsx = usage
+    ? usage
+        .split("\n")
+        .map((line) => `    ${line}`)
+        .join("\n")
+    : info.acceptsChildren
+      ? `    <${info.identifier}>\n      {/* your content */}\n    </${info.identifier}>`
+      : `    <${info.identifier} />`;
 
   return `${importLine}\n\nexport default function Example() {\n  return (\n${jsx}\n  );\n}`;
 }
@@ -119,6 +131,6 @@ export function getComponentDocData(name: string): ComponentDocData {
     source,
     target,
     exportInfo,
-    usage: buildUsageSnippet(target, exportInfo),
+    usage: buildUsageSnippet(target, exportInfo, item.meta?.usage),
   };
 }

@@ -9,11 +9,11 @@ import CyberpunkButton from "@/packages/cyberpunk-button/cyberpunk-button";
 import EncodedReveal from "@/packages/encoded-reveal/encoded-reveal";
 import FlipClock from "@/packages/flip-clock/flip-clock";
 import FluidShader from "@/packages/fluid-shader/fluid-shader";
-import KeyboardUI from "@/packages/keyboard/keyboard";
+import Keyboard from "@/packages/keyboard/keyboard";
 import KineticGrid from "@/packages/kinetic-grid/kinetic-grid";
 import ProButton from "@/packages/pro-button/pro-button";
 import RepellingGrid from "@/packages/repelling-grid/repelling-grid";
-import { ScrollTracker } from "@/packages/scroll-tracker/scroll-tracker";
+import ScrollTracker from "@/packages/scroll-tracker/scroll-tracker";
 import ShimmerText from "@/packages/shimmer-text/shimmer-text";
 import SlideUpReveal from "@/packages/slide-up-reveal/slide-up-reveal";
 import TypewriterLoop from "@/packages/typewriter-loop/typewriter-loop";
@@ -31,19 +31,19 @@ async function expectAccessible(ui: ReactElement) {
 // Sphere Shader is left out: it renders through react-three-fiber, which needs
 // a real WebGL context that jsdom cannot provide. Its canvas is decorative.
 const CASES: [string, (reducedMotion: "never" | "always") => ReactElement][] = [
-  ["Beacon Badge", (m) => <BeaconBadge label="Live" reducedMotion={m} />],
+  ["Beacon Badge", (m) => <BeaconBadge reducedMotion={m}>Live</BeaconBadge>],
   ["Blur Reveal", (m) => <BlurReveal reducedMotion={m}>Hello world</BlurReveal>],
   ["Cyberpunk Button", (m) => <CyberpunkButton reducedMotion={m}>Book a demo</CyberpunkButton>],
   ["Encoded Reveal", (m) => <EncodedReveal reducedMotion={m}>Decrypting</EncodedReveal>],
   ["Flip Clock", (m) => <FlipClock reducedMotion={m} />],
   ["Fluid Shader", (m) => <FluidShader reducedMotion={m} />],
-  ["Keyboard UI", (m) => <KeyboardUI reducedMotion={m} />],
+  ["Keyboard UI", (m) => <Keyboard reducedMotion={m} />],
   ["Kinetic Grid", (m) => <KineticGrid reducedMotion={m} />],
   ["Pro Button", (m) => <ProButton reducedMotion={m}>Get started</ProButton>],
   ["Repelling Grid", (m) => <RepellingGrid reducedMotion={m} />],
   ["Shimmer Text", (m) => <ShimmerText reducedMotion={m}>Loading</ShimmerText>],
   ["Slide Up Reveal", (m) => <SlideUpReveal reducedMotion={m}>Slide up</SlideUpReveal>],
-  ["Typewriter Loop", (m) => <TypewriterLoop leadText="Build" morphingText={["fast", "well"]} reducedMotion={m} />],
+  ["Typewriter Loop", (m) => <TypewriterLoop words={["fast", "well"]} reducedMotion={m}>Build</TypewriterLoop>],
 ];
 
 describe("axe", () => {
@@ -96,9 +96,10 @@ describe("buttons", () => {
 });
 
 describe("screen reader output", () => {
-  test("Flip Clock is a quiet timer, not a live region that speaks every second", () => {
+  test("Flip Clock is a quiet timer, not a live region that speaks every second", async () => {
     render(<FlipClock />);
-    const timer = screen.getByRole("timer");
+    // Hidden until the first tick after mount, which reads the visitor's clock.
+    const timer = await screen.findByRole("timer");
     expect(timer.getAttribute("aria-live")).toBeNull();
     // One readable time, not every digit of every card.
     expect(timer.textContent).toMatch(/\d{2}:\d{2}:\d{2}/);
@@ -111,12 +112,12 @@ describe("screen reader output", () => {
   });
 
   test("Beacon Badge reads its label once, not letter by letter", () => {
-    render(<BeaconBadge label="Live" />);
+    render(<BeaconBadge>Live</BeaconBadge>);
     expect(screen.getByText("Live", { selector: ".sr-only" })).toBeTruthy();
   });
 
   test("Keyboard UI is one labelled image instead of dozens of keys", () => {
-    render(<KeyboardUI />);
+    render(<Keyboard />);
     expect(screen.getByRole("img", { name: "Keyboard" })).toBeTruthy();
   });
 });
@@ -131,7 +132,7 @@ describe("reduced motion", () => {
   test("Encoded Reveal scrambles, then settles on the text", () => {
     vi.useFakeTimers();
     try {
-      render(<EncodedReveal speed={10}>Hi</EncodedReveal>);
+      render(<EncodedReveal duration={0.2}>Hi</EncodedReveal>);
       const display = () => document.querySelector("[aria-hidden='true']")?.textContent;
       expect(display()).not.toBe("Hi");
       act(() => vi.advanceTimersByTime(1000));

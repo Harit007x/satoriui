@@ -4,8 +4,8 @@ import dynamic from "next/dynamic";
 import { useRef, type ReactNode } from "react";
 import KineticGrid from "@/packages/kinetic-grid/kinetic-grid";
 import RepellingGrid from "@/packages/repelling-grid/repelling-grid";
-import KeyboardUI from "@/packages/keyboard/keyboard";
-import { ScrollTracker } from "@/packages/scroll-tracker/scroll-tracker";
+import Keyboard from "@/packages/keyboard/keyboard";
+import ScrollTracker from "@/packages/scroll-tracker/scroll-tracker";
 import FlipClock from "@/packages/flip-clock/flip-clock";
 import ProButton from "@/packages/pro-button/pro-button";
 import CyberpunkButton from "@/packages/cyberpunk-button/cyberpunk-button";
@@ -35,7 +35,7 @@ function ScrollTrackerPreview() {
   const scroller = useRef<HTMLDivElement>(null);
   return (
     <div className="relative w-full max-w-[300px] overflow-hidden rounded-lg border bg-background shadow-sm">
-      <ScrollTracker targetContainer={scroller} thickness={3} />
+      <ScrollTracker container={scroller} thickness={3} />
       <div ref={scroller} className="thin-scrollbar h-48 overflow-y-auto px-4 pb-5 pt-6">
         <p className="eyebrow mb-3">Changelog · scroll me</p>
         {["Beacon Badge", "Shimmer Text", "Cueit design system", "Skita design system", "Remote MCP server", "Reduced-motion support"].map(
@@ -78,7 +78,7 @@ export const PREVIEWS: Record<string, Preview> = {
     height: "h-52",
     node: (
       <FitToWidth width={800}>
-        <KeyboardUI keyAnimationToggle animatedString="SHIP IT" />
+        <Keyboard text="SHIP IT" />
       </FitToWidth>
     ),
   },
@@ -94,22 +94,22 @@ export const PREVIEWS: Record<string, Preview> = {
     height: "h-44",
     node: (
       <div className="flex flex-wrap items-center justify-center gap-3">
-        <ProButton text="Upgrade" size="sm" pixelColor="sky" />
-        <ProButton text="Go Pro" size="sm" pixelColor="emerald" />
+        <ProButton size="md">Upgrade</ProButton>
+        <ProButton size="md" color="#059669">Go Pro</ProButton>
       </div>
     ),
   },
   "cyberpunk-button": {
     height: "h-44",
-    node: <CyberpunkButton buttonText="Checkout" buttonColor="lime" size="md" />,
+    node: <CyberpunkButton size="md">Checkout</CyberpunkButton>,
   },
   "beacon-badge": {
     height: "h-48",
     node: (
       <div className="flex flex-col items-center gap-2">
-        <BeaconBadge label="All systems normal" beaconColor="green" size="sm" />
-        <BeaconBadge label="Deploy in progress" beaconColor="blue" size="sm" />
-        <BeaconBadge label="2 incidents" beaconColor="orange" size="sm" />
+        <BeaconBadge color="#10b981" size="sm">All systems normal</BeaconBadge>
+        <BeaconBadge size="sm">Deploy in progress</BeaconBadge>
+        <BeaconBadge color="#f97316" size="sm">2 incidents</BeaconBadge>
       </div>
     ),
   },
@@ -117,11 +117,12 @@ export const PREVIEWS: Record<string, Preview> = {
     height: "h-40",
     node: (
       <TypewriterLoop
-        leadText="Ship"
-        morphingText={["faster.", "calmer.", "together."]}
-        className="text-2xl font-semibold tracking-tight md:text-3xl"
-        interval={3200}
-      />
+        words={["faster.", "calmer.", "together."]}
+        className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl"
+        interval={3.2}
+      >
+        Ship
+      </TypewriterLoop>
     ),
   },
   "encoded-reveal": {

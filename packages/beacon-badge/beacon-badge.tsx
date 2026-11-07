@@ -32,60 +32,43 @@ function useShouldReduceMotion(mode: ReducedMotion = "user") {
   return device;
 }
 
-export type BeaconColor =
-  | "green"
-  | "blue"
-  | "purple"
-  | "yellow"
-  | "pink"
-  | "orange"
-  | "red"
-  | "white"
-  | "black";
 
 export type RevealDirection = "up" | "down" | "left" | "right" | "none";
-export type BorderSize = "sm" | "md" | "lg" | "xl" | "full";
+export type BadgeRadius = "sm" | "md" | "lg" | "xl" | "full";
 export type BadgeSize = "sm" | "md" | "lg";
 
 export interface BeaconBadgeProps
   extends Omit<
     ComponentProps<typeof motion.div>,
-    "children" | "initial" | "animate" | "transition"
+    "children" | "color" | "initial" | "animate" | "transition"
   > {
-  label?: string;
-  /** Colour of the beacon dot. @default "blue" */
-  beaconColor?: BeaconColor;
+  /** Text inside the badge. Plain text only: it is split into letters for the reveal. */
+  children: string;
+  /**
+   * Colour of the beacon dot, as any CSS colour, including a theme variable such as
+   * `var(--primary)`. @default "#0ea5e9"
+   */
+  color?: string;
   /** Whether the dot pings. @default true */
-  beaconPulses?: boolean;
-  /** @deprecated Misspelt; use `beaconColor`. */
-  beconColor?: BeaconColor;
-  /** @deprecated Misspelt; use `beaconPulses`. */
-  beconPulses?: boolean;
-  speedReveal?: number;
+  pulse?: boolean;
+  /** Seconds to wait before the badge appears. @default 0 */
+  delay?: number;
+  /** Seconds between one letter and the next as the label unblurs. @default 0.01 */
+  stagger?: number;
+  /** Which way the badge slides in from. "none" only fades. */
   revealDirection?: RevealDirection;
-  staticTheme?: "dark" | "light";
-  border?: BorderSize;
-  /** Text and padding step. "md" is 11px text. @default "md" */
+  /** Corner radius, from a slight rounding ("sm") to a pill ("full"). */
+  radius?: BadgeRadius;
+  /** Text and padding step: 9.5, 10 or 11.5px text, about 20, 24 or 28px tall. @default "md" */
   size?: BadgeSize;
-  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  /**
+   * "user" follows a surrounding MotionConfig, then the visitor's reduce-motion setting.
+   * "always" and "never" force the calm or the full version.
+   */
   reducedMotion?: ReducedMotion;
 }
 
-// Whole class names only: Tailwind finds classes by reading the source, so a
-// class assembled at runtime (`dark:${x}`) would never be generated.
-const colorMap: Record<BeaconColor, { light: string; dark: string; auto: string }> = {
-  green: { light: "bg-emerald-500", dark: "bg-emerald-400", auto: "bg-emerald-500 dark:bg-emerald-400" },
-  blue: { light: "bg-sky-500", dark: "bg-sky-400", auto: "bg-sky-500 dark:bg-sky-400" },
-  purple: { light: "bg-purple-500", dark: "bg-purple-400", auto: "bg-purple-500 dark:bg-purple-400" },
-  yellow: { light: "bg-yellow-500", dark: "bg-yellow-400", auto: "bg-yellow-500 dark:bg-yellow-400" },
-  pink: { light: "bg-pink-500", dark: "bg-pink-400", auto: "bg-pink-500 dark:bg-pink-400" },
-  orange: { light: "bg-orange-500", dark: "bg-orange-400", auto: "bg-orange-500 dark:bg-orange-400" },
-  red: { light: "bg-red-500", dark: "bg-red-400", auto: "bg-red-500 dark:bg-red-400" },
-  white: { light: "bg-zinc-200", dark: "bg-white", auto: "bg-zinc-200 dark:bg-white" },
-  black: { light: "bg-black", dark: "bg-zinc-800", auto: "bg-black dark:bg-zinc-800" },
-};
-
-const borderMap: Record<BorderSize, string> = {
+const radiusMap: Record<BadgeRadius, string> = {
   sm: "rounded-sm",
   md: "rounded-md",
   lg: "rounded-lg",
@@ -94,9 +77,9 @@ const borderMap: Record<BorderSize, string> = {
 };
 
 const sizeMap: Record<BadgeSize, { badge: string; dot: string; text: string }> = {
-  sm: { badge: "gap-1.5 px-2.5 py-1", dot: "size-1.5", text: "text-[10px]" },
-  md: { badge: "gap-2 px-3 py-1.5", dot: "size-1.5", text: "text-[11px]" },
-  lg: { badge: "gap-2.5 px-4 py-2", dot: "size-2", text: "text-[13px]" },
+  sm: { badge: "gap-1.5 px-2 py-0.5", dot: "size-1.5", text: "text-[9.5px]" },
+  md: { badge: "gap-1.5 px-2.5 py-1", dot: "size-1.5", text: "text-[10px]" },
+  lg: { badge: "gap-2 px-3 py-1.5", dot: "size-1.5", text: "text-[11.5px]" },
 };
 
 const directionMap: Record<
@@ -111,79 +94,56 @@ const directionMap: Record<
 };
 
 const BeaconBadge = ({
-  label = "50+ Components Available",
+  children,
   className,
-  beaconColor,
-  beaconPulses,
-  beconColor,
-  beconPulses,
-  speedReveal = 3,
+  style,
+  color = "#0ea5e9",
+  pulse = true,
+  delay = 0,
+  stagger = 0.01,
   revealDirection = "up",
-  staticTheme,
-  border = "full",
+  radius = "full",
   size = "md",
   reducedMotion = "user",
   ...props
 }: BeaconBadgeProps) => {
-  const color = beaconColor ?? beconColor ?? "blue";
-  const pulses = beaconPulses ?? beconPulses ?? true;
-  const colorClass = colorMap[color] || colorMap.blue;
+  const label = children ?? "";
   // Reduced motion keeps the fade and drops the slide, the blur and the ping.
   const reduce = useShouldReduceMotion(reducedMotion);
   const { initial, animate } = directionMap[reduce ? "none" : revealDirection];
   const sizes = sizeMap[size] ?? sizeMap.md;
 
-  const themeClasses = {
-    container:
-      staticTheme === "dark"
-        ? "border-white/[0.08] bg-white/[0.03]"
-        : staticTheme === "light"
-          ? "border-black/[0.08] bg-black/[0.03]"
-          : "border-black/[0.08] bg-black/[0.03] dark:border-white/[0.08] dark:bg-white/[0.03]",
-    text:
-      staticTheme === "dark"
-        ? "text-white/60"
-        : staticTheme === "light"
-          ? "text-black/60"
-          : "text-black/60 dark:text-white/60",
-    beacon:
-      staticTheme === "dark"
-        ? colorClass.dark
-        : staticTheme === "light"
-          ? colorClass.light
-          : colorClass.auto,
-  };
-
   return (
     <motion.div
       initial={{ opacity: 0, ...initial }}
       animate={{ opacity: 1, ...animate }}
-      transition={{
-        duration: 0.5,
-        ease: "easeOut",
-      }}
+      transition={{ duration: 0.5, ease: "easeOut", delay }}
       // One line, never wider than its parent: a long label truncates rather
       // than wrapping (the letters are separate spans, so a wrap could land
       // mid-word). The full label stays available on hover.
       title={label}
+      // Border, fill and text are all drawn from the surrounding text colour,
+      // so the badge suits a light page, a dark page or a dark section in a
+      // light page without being told which.
       className={cn(
-        "inline-flex max-w-full items-center border backdrop-blur-sm",
+        "inline-flex max-w-full items-center border border-current/[0.08] bg-current/[0.03] backdrop-blur-sm",
         sizes.badge,
-        borderMap[border],
-        themeClasses.container,
+        radiusMap[radius],
         className,
       )}
+      style={{ ...style, ["--beacon" as string]: color }}
       {...props}
     >
       <span className={cn("relative flex shrink-0", sizes.dot)}>
-        {pulses && (
+        {pulse && (
           <span
-            className={`${reduce ? "" : "animate-ping"} absolute inline-flex h-full w-full rounded-full ${themeClasses.beacon} opacity-75`}
+            className={cn(
+              "absolute inline-flex size-full rounded-full bg-(--beacon) opacity-75",
+              !reduce && "animate-ping",
+            )}
           />
         )}
-        <span
-          className={cn("relative inline-flex size-full rounded-full", themeClasses.beacon)}
-        />
+        <span className="relative inline-flex size-full rounded-full bg-(--beacon)" />
       </span>
       <motion.span
         variants={{
@@ -191,17 +151,16 @@ const BeaconBadge = ({
           visible: {
             opacity: 1,
             transition: {
-              staggerChildren: reduce ? 0 : 0.03 / speedReveal,
-              delayChildren: 0.1,
+              staggerChildren: reduce ? 0 : stagger,
+              delayChildren: delay + 0.1,
             },
           },
         }}
         initial="hidden"
         animate="visible"
         className={cn(
-          "min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-medium uppercase tracking-widest",
+          "min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-medium uppercase tracking-wider text-current/60",
           sizes.text,
-          themeClasses.text,
         )}
       >
         <span className="sr-only">{label}</span>

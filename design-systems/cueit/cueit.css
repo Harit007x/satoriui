@@ -230,8 +230,8 @@ html.ds-cueit,
    Dark raises both lightness and chroma. Surfaces are near-black but never
    pure; shadows get stronger, not weaker. Honours the host's `.dark`.
    ------------------------------------------------------------------------- */
-html.ds-cueit:where(.dark, .dark *),
-.ds-cueit:where(.dark, .dark *) {
+html.ds-cueit:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)),
+.ds-cueit:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)) {
   --ds-accent: #a08ada;
   --ds-accent-fill: var(--ds-purple-500);
   --ds-accent-fill-hover: #6c53b4;
@@ -313,8 +313,8 @@ html.ds-cueit[data-palette="cobalt"],
   --ds-brand-on-tint: #058139;
   --ds-brand-contrast: var(--ds-gray-900);
 }
-html.ds-cueit[data-palette="cobalt"]:where(.dark, .dark *),
-.ds-cueit[data-palette="cobalt"]:where(.dark, .dark *) {
+html.ds-cueit[data-palette="cobalt"]:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)),
+.ds-cueit[data-palette="cobalt"]:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)) {
   --ds-accent: #8db4ff;
   --ds-accent-fill: #2563eb;
   --ds-accent-tint: #102756;
@@ -340,8 +340,8 @@ html.ds-cueit[data-palette="beacon"],
   --ds-brand-on-tint: #0b6998;
   --ds-brand-contrast: var(--ds-gray-900);
 }
-html.ds-cueit[data-palette="beacon"]:where(.dark, .dark *),
-.ds-cueit[data-palette="beacon"]:where(.dark, .dark *) {
+html.ds-cueit[data-palette="beacon"]:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)),
+.ds-cueit[data-palette="beacon"]:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)) {
   --ds-accent: #a0bbfb;
   --ds-accent-fill: #2a64ec;
   --ds-accent-tint: #0f2354;
@@ -792,7 +792,7 @@ html.ds-cueit[data-palette="beacon"]:where(.dark, .dark *),
   background-color: #d4d4d9;
   transition: background-color var(--ds-dur-layout) var(--ds-ease);
 }
-[data-slot="switch"]:where(.ds-cueit, .ds-cueit *):where(.dark *) {
+[data-slot="switch"]:where(.ds-cueit, .ds-cueit *):where(.dark *):not(:where(.dark .light, .dark .light *)) {
   background-color: #3a3a3f;
 }
 [data-slot="switch"][data-state="checked"]:where(.ds-cueit, .ds-cueit *) {

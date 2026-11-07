@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useContext, useSyncExternalStore } from "react";
 import { MotionConfigContext, useInView } from "motion/react";
+import { cn } from "@/lib/utils";
 
 /**
  * "user" (the default) follows a surrounding <MotionConfig reducedMotion>,
@@ -32,14 +33,27 @@ function useShouldReduceMotion(mode: ReducedMotion = "user") {
   return device;
 }
 
-interface EncodedRevealProps {
+interface EncodedRevealProps extends Omit<React.ComponentProps<"span">, "children"> {
+  /** The text to decode. Plain text only. */
   children: string;
-  speed?: number;
+  /**
+   * Seconds the whole scramble takes, whatever the length of the text. Very long text can
+   * take a little longer: the scramble never runs faster than one frame per screen refresh.
+   * @default 1
+   */
+  duration?: number;
+  /** Seconds to wait before decoding starts. */
   delay?: number;
+  /** Classes for the text element. */
   className?: string;
+  /** Wait until the text scrolls into view before decoding it. */
   inView?: boolean;
+  /** With inView, decode only the first time it comes into view. */
   once?: boolean;
-  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  /**
+   * "user" follows a surrounding MotionConfig, then the visitor's reduce-motion setting.
+   * "always" and "never" force the calm or the full version.
+   */
   reducedMotion?: ReducedMotion;
 }
 
@@ -53,16 +67,18 @@ function getRandomChar(prevChar?: string): string {
   return char;
 }
 
-export const EncodedReveal = ({
+const EncodedReveal = ({
   children,
-  speed = 20,
+  duration = 1,
   delay = 0,
-  className = "",
+  className,
   inView = false,
   once = true,
   reducedMotion = "user",
+  ref,
+  ...props
 }: EncodedRevealProps) => {
-  const containerRef = useRef<HTMLSpanElement>(null);
+  const containerRef = useRef<HTMLSpanElement | null>(null);
   const isInView = useInView(containerRef, { once, margin: "-100px" });
   const shouldAnimate = inView ? isInView : true;
   // Reduced motion skips the scramble and shows the text as it is.
@@ -109,22 +125,32 @@ export const EncodedReveal = ({
       }
     };
 
+    // Both phases take length * 2 frames, so the whole scramble is length * 4.
+    const frameMs = Math.max(16, (Math.max(0, duration) * 1000) / Math.max(1, length * 4));
     const start = window.setTimeout(() => {
-      interval = window.setInterval(tick, speed);
+      interval = window.setInterval(tick, frameMs);
     }, Math.max(0, delay) * 1000);
 
     return () => {
       window.clearTimeout(start);
       window.clearInterval(interval);
     };
-  }, [text, speed, delay, shouldAnimate, reduce]);
+  }, [text, duration, delay, shouldAnimate, reduce]);
 
   const display = reduce ? text : (frame ?? " ".repeat(text.length));
 
   return (
     <span
-      ref={containerRef}
-      className={`h-4.5 leading-5 inline-flex font-mono font-medium ${className}`}
+      ref={(node) => {
+        containerRef.current = node;
+        if (typeof ref === "function") return ref(node);
+        if (ref) ref.current = node;
+      }}
+      // whitespace-pre holds the width steady: every frame is as long as the
+      // text, and the font is monospaced. Size and line height come from the
+      // surrounding text, so it works at any size.
+      className={cn("inline-flex whitespace-pre font-mono font-medium", className)}
+      {...props}
     >
       <span className="sr-only">{text}</span>
       <span aria-hidden="true">{display}</span>

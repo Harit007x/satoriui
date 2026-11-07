@@ -1,7 +1,14 @@
 "use client";
 
-import { useEffect, useState, useContext, useSyncExternalStore } from "react";
-import { MotionConfigContext, motion, AnimatePresence, Transition } from "motion/react";
+import {
+  useEffect,
+  useState,
+  useContext,
+  useSyncExternalStore,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import { MotionConfigContext, motion, AnimatePresence } from "motion/react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,250 +40,162 @@ function useShouldReduceMotion(mode: ReducedMotion = "user") {
   return device;
 }
 
-// Colour sets the word cycles through. Module constants, so they are built
-// once rather than on every render.
-const gradientColors = [
-  "from-violet-400 to-violet-800 dark:from-violet-400 dark:to-violet-600",
-  "from-blue-400 to-blue-800 dark:from-blue-400 dark:to-blue-600",
-  "from-emerald-400 to-emerald-800 dark:from-emerald-400 dark:to-emerald-600",
-  "from-amber-400 to-amber-800 dark:from-amber-400 dark:to-amber-600",
-  "from-rose-400 to-rose-800 dark:from-rose-400 dark:to-rose-600",
-  "from-fuchsia-400 to-fuchsia-800 dark:from-fuchsia-400 dark:to-fuchsia-600",
-];
+/** The colours the word cycles through when `color` is not set. */
+const DEFAULT_COLORS = ["#8b5cf6", "#3b82f6", "#10b981", "#f59e0b", "#f43f5e", "#d946ef"];
 
-const backgroundColors = [
-  "from-transparent via-purple-200/30 to-purple-200 dark:from-transparent dark:via-violet-950/30 dark:to-violet-950/60",
-  "from-transparent via-blue-200/30 to-blue-200 dark:from-transparent dark:via-blue-950/30 dark:to-blue-950/60",
-  "from-transparent via-emerald-200/30 to-emerald-200 dark:from-transparent dark:via-emerald-950/30 dark:to-emerald-950/60",
-  "from-transparent via-amber-200/30 to-amber-200 dark:from-transparent dark:via-amber-950/30 dark:to-amber-950/60",
-  "from-transparent via-rose-200/30 to-rose-200 dark:from-transparent dark:via-rose-950/30 dark:to-rose-950/60",
-  "from-transparent via-fuchsia-200/30 to-fuchsia-200 dark:from-transparent dark:via-fuchsia-950/30 dark:to-fuchsia-950/60",
-];
-
-// Dark-only background colors (no light mode variants)
-const darkOnlyBackgroundColors = [
-  "from-transparent via-violet-950/30 to-violet-950/60",
-  "from-transparent via-blue-950/30 to-blue-950/60",
-  "from-transparent via-emerald-950/30 to-emerald-950/60",
-  "from-transparent via-amber-950/30 to-amber-950/60",
-  "from-transparent via-rose-950/30 to-rose-950/60",
-  "from-transparent via-fuchsia-950/30 to-fuchsia-950/60",
-];
-
-const cursorColors = [
-  "bg-violet-500",
-  "bg-blue-500",
-  "bg-emerald-500",
-  "bg-amber-500",
-  "bg-rose-500",
-  "bg-fuchsia-500",
-];
-
-// Color mapping for static colors
-const staticGradientMap = {
-  violet:
-    "from-violet-400 to-violet-800 dark:from-violet-400 dark:to-violet-600",
-  blue: "from-blue-400 to-blue-800 dark:from-blue-400 dark:to-blue-600",
-  emerald:
-    "from-emerald-400 to-emerald-800 dark:from-emerald-400 dark:to-emerald-600",
-  amber: "from-amber-400 to-amber-800 dark:from-amber-400 dark:to-amber-600",
-  rose: "from-rose-400 to-rose-800 dark:from-rose-400 dark:to-rose-600",
-  fuchsia:
-    "from-fuchsia-400 to-fuchsia-800 dark:from-fuchsia-400 dark:to-fuchsia-600",
-};
-
-const staticBackgroundMap = {
-  violet:
-    "from-transparent via-purple-200/30 to-purple-200 dark:from-transparent dark:via-violet-950/30 dark:to-violet-950/60",
-  blue: "from-transparent via-blue-200/30 to-blue-200 dark:from-transparent dark:via-blue-950/30 dark:to-blue-950/60",
-  emerald:
-    "from-transparent via-emerald-200/30 to-emerald-200 dark:from-transparent dark:via-emerald-950/30 dark:to-emerald-950/60",
-  amber:
-    "from-transparent via-amber-200/30 to-amber-200 dark:from-transparent dark:via-amber-950/30 dark:to-amber-950/60",
-  rose: "from-transparent via-rose-200/30 to-rose-200 dark:from-transparent dark:via-rose-950/30 dark:to-rose-950/60",
-  fuchsia:
-    "from-transparent via-fuchsia-200/30 to-fuchsia-200 dark:from-transparent dark:via-fuchsia-950/30 dark:to-fuchsia-950/60",
-};
-
-// Dark-only static background map
-const staticDarkOnlyBackgroundMap = {
-  violet: "from-transparent via-violet-950/30 to-violet-950/60",
-  blue: "from-transparent via-blue-950/30 to-blue-950/60",
-  emerald: "from-transparent via-emerald-950/30 to-emerald-950/60",
-  amber: "from-transparent via-amber-950/30 to-amber-950/60",
-  rose: "from-transparent via-rose-950/30 to-rose-950/60",
-  fuchsia: "from-transparent via-fuchsia-950/30 to-fuchsia-950/60",
-};
-
-const staticCursorMap = {
-  violet: "bg-violet-500",
-  blue: "bg-blue-500",
-  emerald: "bg-emerald-500",
-  amber: "bg-amber-500",
-  rose: "bg-rose-500",
-  fuchsia: "bg-fuchsia-500",
-};
-
-interface TypewriterLoopProps {
-  /** Fixed text before the cycling word. */
-  leadText?: string;
-  /** Classes for the lead text. */
-  leadTextClassName?: string;
-  /** @deprecated Use `leadText`. */
-  LeadText?: string;
-  morphingText?: string[];
-  className?: string;
+interface TypewriterLoopProps extends Omit<ComponentProps<"div">, "color"> {
+  /** Fixed text before the cycling word. Leave it out to show only the word. */
+  children?: ReactNode;
+  /** The words to cycle through, in order. @default ["Limitless", "Timeless", "Flawless"] */
+  words?: string[];
+  /**
+   * Colour of the word, its highlight and the cursor, as any CSS colour, including a theme
+   * variable such as `var(--primary)`. Pass a list to change colour with each word.
+   * @default ["#8b5cf6", "#3b82f6", "#10b981", "#f59e0b", "#f43f5e", "#d946ef"]
+   */
+  color?: string | string[];
+  /** Seconds each word stays before the next one. @default 4 */
   interval?: number;
-  transition?: Transition;
-  /** @deprecated Use `leadTextClassName`. */
-  LeadTextClassName?: string;
-  morphingTextClassName?: string;
-  backgroundClassName?: string;
+  /** Seconds the wipe between two words takes. @default 0.8 */
+  duration?: number;
+  /** Classes for the cycling word. */
+  wordClassName?: string;
+  /** Classes for the highlight behind the cycling word. */
+  highlightClassName?: string;
+  /** Classes for the cursor bar. */
   cursorClassName?: string;
-  staticColor?: "violet" | "blue" | "emerald" | "amber" | "rose" | "fuchsia";
-  darkGradientBackgroundLock?: boolean; // New prop
-  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  /**
+   * true: the line is only as wide as the current word, so when it sits in a
+   * centred layout the lead text slides to stay centred as words wipe in and out.
+   * false: the line keeps room for the longest word, so the lead text holds
+   * still and only the word animates.
+   * @default true
+   */
+  fluidWidth?: boolean;
+  /**
+   * "user" follows a surrounding MotionConfig, then the visitor's reduce-motion setting.
+   * "always" and "never" force the calm or the full version.
+   */
   reducedMotion?: ReducedMotion;
 }
 
 const TypewriterLoop = ({
-  leadText,
-  leadTextClassName,
-  LeadText,
-  morphingText = ["Limitless", "Timeless", "Flawless"],
+  children,
+  words: wordList = ["Limitless", "Timeless", "Flawless"],
+  color = DEFAULT_COLORS,
+  interval = 4,
+  duration = 0.8,
   className,
-  interval = 4000,
-  transition = { duration: 0.8, ease: "easeInOut" },
-  LeadTextClassName,
-  morphingTextClassName,
-  backgroundClassName,
+  style,
+  wordClassName,
+  highlightClassName,
   cursorClassName,
-  staticColor,
-  darkGradientBackgroundLock = false, // New prop with default false
+  fluidWidth = true,
   reducedMotion = "user",
+  ...props
 }: TypewriterLoopProps) => {
-  const lead = leadText ?? LeadText ?? "Design";
-  const words = morphingText.length > 0 ? morphingText : [""];
+  const words = wordList.length > 0 ? wordList : [""];
+  const colors = Array.isArray(color) ? (color.length > 0 ? color : DEFAULT_COLORS) : [color];
   // Reduced motion swaps words with a fade instead of a wipe, and the cursor holds still.
   const reduce = useShouldReduceMotion(reducedMotion);
   const [index, setIndex] = useState(0);
   const [colorIndex, setColorIndex] = useState(0);
-  // Modulo, in case the word list shrinks while showing a later word.
+  // Modulo, in case either list shrinks while showing a later entry.
   const word = words[index % words.length];
-
-  // Determine which gradient to use
-  const getGradientColor = () => {
-    if (staticColor) {
-      return staticGradientMap[staticColor];
-    }
-    return gradientColors[colorIndex];
-  };
-
-  const getBackgroundColor = () => {
-    // If dark lock is enabled, use dark-only backgrounds
-    if (darkGradientBackgroundLock) {
-      if (staticColor) {
-        return staticDarkOnlyBackgroundMap[staticColor];
-      }
-      return darkOnlyBackgroundColors[colorIndex];
-    }
-
-    // Otherwise use normal backgrounds with both light and dark variants
-    if (staticColor) {
-      return staticBackgroundMap[staticColor];
-    }
-    return backgroundColors[colorIndex];
-  };
-
-  const getCursorColor = () => {
-    if (staticColor) {
-      return staticCursorMap[staticColor];
-    }
-    return cursorColors[colorIndex];
-  };
+  const current = colors[colorIndex % colors.length];
 
   useEffect(() => {
     // One word (or none) has nothing to cycle through.
     if (words.length < 2) return;
     const timer = setInterval(() => {
       setIndex((prev) => (prev + 1) % words.length);
-    }, interval);
+    }, interval * 1000);
     return () => clearInterval(timer);
   }, [words.length, interval]);
 
+  // The colour changes once the old word has wiped out, so a word never
+  // switches colour while it is on screen.
   const handleExitComplete = () => {
-    // Only cycle colors if staticColor is not provided
-    if (!staticColor) {
-      setColorIndex((prev) => (prev + 1) % gradientColors.length);
-    }
+    if (colors.length > 1) setColorIndex((prev) => (prev + 1) % colors.length);
   };
 
   return (
     <div
-      className={cn(
-        "flex flex-wrap items-center justify-start w-fit gap-x-2 md:gap-x-3 gap-y-1 text-3xl md:text-7xl font-medium tracking-tight",
-        className,
-      )}
+      // Every colour below is mixed from --word, so one CSS colour is enough
+      // for the text gradient, the highlight and the cursor. Size, weight and
+      // the lead text's colour come from the surrounding text.
+      className={cn("flex w-fit flex-wrap items-center gap-x-[0.25em] gap-y-1", className)}
+      style={{ ...style, ["--word" as string]: current }}
+      {...props}
     >
-      <span
-        className={cn("whitespace-nowrap text-foreground", leadTextClassName ?? LeadTextClassName)}
-      >
-        {lead}
-      </span>
-      <div className="relative flex items-center">
-        <AnimatePresence mode="wait" onExitComplete={handleExitComplete}>
-          <motion.div
-            key={word}
-            initial={reduce ? { opacity: 0 } : { width: 0, opacity: 0 }}
-            animate={reduce ? { opacity: 1 } : { width: "auto", opacity: 1 }}
-            exit={reduce ? { opacity: 0 } : { width: 0, opacity: 0 }}
-            transition={reduce ? { duration: 0.3 } : transition}
-            className="overflow-hidden whitespace-nowrap relative"
-          >
-            {/* Background gradient box */}
+      {children != null && <span className="whitespace-nowrap">{children}</span>}
+      {/* With fluidWidth off, every word is laid out invisibly in one grid
+          cell, which sizes the cell to the longest word. The live word sits in
+          the same cell, so the line's width never changes as words cycle. */}
+      <div className={cn(!fluidWidth && "grid")}>
+        {!fluidWidth &&
+          words.map((w, i) => (
             <div
-              className={cn(
-                "absolute inset-0",
-                "bg-gradient-to-r",
-                getBackgroundColor(),
-                backgroundClassName,
-              )}
-            />
-
-            <span
-              className={cn(
-                "relative bg-clip-text text-transparent",
-                "bg-gradient-to-r",
-                getGradientColor(),
-                "pr-1",
-                morphingTextClassName,
-              )}
+              key={`${i}-${w}`}
+              aria-hidden
+              className="invisible col-start-1 row-start-1 flex items-center whitespace-nowrap"
             >
-              {word}
-            </span>
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Cursor Line */}
-        <motion.div
-          key={staticColor ? `cursor-${staticColor}` : `cursor-${colorIndex}`}
+              <span className={cn("pr-1", wordClassName)}>{w}</span>
+              <span className={cn("w-[max(2px,0.06em)] shrink-0", cursorClassName)} />
+            </div>
+          ))}
+        <div
           className={cn(
-            // One line tall, exactly the height of the highlight box beside it.
-            "w-[3px] md:w-[4px] h-[1lh] shrink-0",
-            getCursorColor(),
-            cursorClassName,
+            "relative flex items-center",
+            !fluidWidth && "col-start-1 row-start-1 justify-self-start",
           )}
-          animate={reduce ? { opacity: 1 } : { opacity: [1, 0.5] }}
-          transition={
-            reduce
-              ? { duration: 0 }
-              : {
-                  duration: 0.8,
-                  repeat: Infinity,
-                  repeatType: "reverse",
-                }
-          }
-        />
+        >
+          <AnimatePresence mode="wait" onExitComplete={handleExitComplete}>
+            <motion.div
+              key={word}
+              initial={reduce ? { opacity: 0 } : { width: 0, opacity: 0 }}
+              animate={reduce ? { opacity: 1 } : { width: "auto", opacity: 1 }}
+              exit={reduce ? { opacity: 0 } : { width: 0, opacity: 0 }}
+              transition={reduce ? { duration: 0.3 } : { duration, ease: "easeInOut" }}
+              className="relative overflow-hidden whitespace-nowrap"
+            >
+              <div
+                className={cn(
+                  "absolute inset-0 bg-[linear-gradient(to_right,transparent,color-mix(in_oklab,var(--word)_10%,transparent),color-mix(in_oklab,var(--word)_28%,transparent))]",
+                  highlightClassName,
+                )}
+              />
+              <span
+                className={cn(
+                  "relative bg-clip-text pr-1 text-transparent",
+                  "bg-[linear-gradient(to_right,color-mix(in_oklab,var(--word),white_25%),color-mix(in_oklab,var(--word),black_30%))]",
+                  wordClassName,
+                )}
+              >
+                {word}
+              </span>
+            </motion.div>
+          </AnimatePresence>
+
+          <motion.div
+            key={`cursor-${colorIndex}`}
+            className={cn(
+              // One line tall, exactly the height of the highlight box beside it.
+              "h-[1lh] w-[max(2px,0.06em)] shrink-0 bg-(--word)",
+              cursorClassName,
+            )}
+            animate={reduce ? { opacity: 1 } : { opacity: [1, 0.5] }}
+            transition={
+              reduce
+                ? { duration: 0 }
+                : {
+                    duration: 0.8,
+                    repeat: Infinity,
+                    repeatType: "reverse",
+                  }
+            }
+          />
+        </div>
       </div>
     </div>
   );

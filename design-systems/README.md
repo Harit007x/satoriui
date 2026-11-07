@@ -6,7 +6,7 @@ A design system in Satori UI is a complete look for an app, not a single compone
 | ---------- | -------------------------------------------------------------------------- | ----------------------------------- |
 | Foundation | Plain shadcn/ui primitives, never edited                                   | `components/ui/`                    |
 | Skin       | One stylesheet per system: tokens, a bridge onto shadcn's variables, and a cosmetic layer keyed by `data-slot` | `design-systems/<slug>/<slug>.css`  |
-| Extras     | The few components a system genuinely adds                                 | `design-systems/<slug>/*.tsx`       |
+| Extras     | The few components a system adds on top                                    | `design-systems/<slug>/*.tsx`       |
 
 ## How a skin works
 
@@ -20,8 +20,8 @@ The systems so far:
 | System | Look | Extras |
 | ------ | ---- | ------ |
 | Cueit  | Apple-inspired: SF Pro / Hanken Grotesk, purple action, orange brand, squircles, a ten-step type scale | StatTile, SegmentedControl, PageHeader |
-| Skita  | Dense workspace: Geist Mono body, Instrument Sans titles, zinc and one green, rings instead of borders, drawn at 110% | StatTile, ListGroup, CascadeLoader, PageHeader |
-| Folio  | Editorial: warm paper, ink-black text and buttons, one vermilion, Instrument Serif italic titles and figures, small-caps mono labels, hairline rules, nearly square | Masthead, Figure |
+| Skita  | Dense workspace: Geist Mono body, Instrument Sans titles, zinc with a green accent, rings instead of borders, drawn at 110% | StatTile, ListGroup, CascadeLoader, PageHeader |
+| Folio  | Editorial: warm paper, ink-black text and buttons, a vermilion accent, Instrument Serif italic titles and figures, small-caps mono labels, hairline rules, nearly square | Masthead, Figure |
 
 ### Rules that bite
 

@@ -176,8 +176,8 @@ html.ds-folio,
    Paper and ink swap: the primary button becomes a paper fill with ink
    text, rules become paper at low alpha, vermilion lifts to stay legible.
    ------------------------------------------------------------------------- */
-html.ds-folio:where(.dark, .dark *),
-.ds-folio:where(.dark, .dark *) {
+html.ds-folio:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)),
+.ds-folio:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)) {
   --ds-black: var(--ds-paper-100);
   --ds-black-hover: var(--ds-paper-300);
   --ds-on-black: var(--ds-ink-900);

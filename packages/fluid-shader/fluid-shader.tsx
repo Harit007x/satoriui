@@ -2,6 +2,7 @@
 
 import { MotionConfigContext } from "motion/react";
 import React, { useEffect, useRef, useSyncExternalStore, useContext } from "react";
+import { cn } from "@/lib/utils";
 
 /**
  * "user" (the default) follows a surrounding <MotionConfig reducedMotion>,
@@ -32,17 +33,72 @@ function useShouldReduceMotion(mode: ReducedMotion = "user") {
   return device;
 }
 
-interface FluidRenderProps {
-  color1?: [number, number, number];
-  color2?: [number, number, number];
-  backgroundColor?: [number, number, number];
+
+/**
+ * Calls onChange(true) while `element` is on screen (or within 200px of it)
+ * and the tab is showing, and onChange(false) otherwise, so an animation
+ * loop can sleep while nobody can see it. Returns a function that stops
+ * watching.
+ */
+function watchVisibility(element: Element, onChange: (visible: boolean) => void) {
+  let onScreen = true;
+  let last: boolean | null = null;
+  const update = () => {
+    const visible = onScreen && document.visibilityState === "visible";
+    if (visible !== last) onChange((last = visible));
+  };
+  const observer =
+    typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(
+          ([entry]) => {
+            onScreen = entry.isIntersecting;
+            update();
+          },
+          { rootMargin: "200px" },
+        )
+      : null;
+  observer?.observe(element);
+  document.addEventListener("visibilitychange", update);
+  update();
+  return () => {
+    observer?.disconnect();
+    document.removeEventListener("visibilitychange", update);
+  };
+}
+
+interface FluidShaderProps extends Omit<React.ComponentProps<"div">, "color"> {
+  /**
+   * Main colour of the flow, as any CSS colour, including a theme variable.
+   * @default "#16a5fe"
+   */
+  color?: string;
+  /**
+   * Second colour of the flow, blended with color. It also tints the rim light.
+   * @default "#47a6ff"
+   */
+  accentColor?: string;
+  /**
+   * Colour the flow fades into at its edges, as any CSS colour. The default matches your
+   * theme's page background; set it to the section's colour when it sits on another.
+   * @default "var(--background)"
+   */
+  backgroundColor?: string;
+  /** How fast the surface moves. 0 freezes it. */
   speed?: number;
+  /** How much the flow folds into itself. 0 is smooth; above 1 gets busy. */
   complexity?: number;
+  /** Zoom of the pattern. Higher values show smaller, more frequent waves. */
   scale?: number;
+  /** Depth of the surface relief. 0 is flat; around 1 to 3 catches the light like liquid. */
   elevation?: number;
+  /** Sharpness of the highlight. Higher values give a smaller, glossier glint. */
   glossiness?: number;
+  /** Classes for the wrapper. Give it a size: the canvas fills it. */
   className?: string;
-  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  /**
+   * "user" follows a surrounding MotionConfig, then the visitor's reduce-motion setting.
+   * "always" and "never" force the calm or the full version.
+   */
   reducedMotion?: ReducedMotion;
 }
 
@@ -59,19 +115,39 @@ interface UniformLocations {
   gloss: WebGLUniformLocation | null;
 }
 
-const FluidRender: React.FC<FluidRenderProps> = ({
-  color1 = [0.086, 0.647, 0.996],
-  color2 = [0.278, 0.651, 1.0],
-  backgroundColor = [1.0, 1.0, 1.0],
+let colorProbe: CanvasRenderingContext2D | null | undefined;
+
+/** Any CSS colour the browser understands, as 0-1 channels for WebGL, by painting one pixel. */
+function toVec3(css: string): [number, number, number] {
+  if (colorProbe === undefined) {
+    colorProbe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  }
+  if (!colorProbe || !css) return [1, 1, 1];
+  colorProbe.clearRect(0, 0, 1, 1);
+  colorProbe.fillStyle = "#ffffff";
+  colorProbe.fillStyle = css;
+  colorProbe.fillRect(0, 0, 1, 1);
+  const [r, g, b] = colorProbe.getImageData(0, 0, 1, 1).data;
+  return [r / 255, g / 255, b / 255];
+}
+
+const FluidShader = ({
+  color = "#16a5fe",
+  accentColor = "#47a6ff",
+  backgroundColor = "var(--background)",
   speed = 0.6,
   complexity = 0.8,
   scale = 2.2,
   elevation = 0,
   glossiness = 53,
-  className = "",
+  className,
   reducedMotion = "user",
-}) => {
+  ...props
+}: FluidShaderProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Hidden spans that resolve the three colours, which may be CSS variables.
+  const colorRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const paletteRef = useRef<{ key: string; vec: [number, number, number][] } | null>(null);
   const animationRef = useRef<number>(0);
   const glRef = useRef<WebGLRenderingContext | null>(null);
   const programRef = useRef<WebGLProgram | null>(null);
@@ -80,7 +156,7 @@ const FluidRender: React.FC<FluidRenderProps> = ({
 
   // The frame loop reads the latest props from here, so a new colour array on
   // each parent render no longer tears down and recompiles the WebGL program.
-  const settings = { color1, color2, backgroundColor, speed, complexity, scale, elevation, glossiness };
+  const settings = { speed, complexity, scale, elevation, glossiness };
   const settingsRef = useRef(settings);
   const repaintRef = useRef<() => void>(() => {});
   useEffect(() => {
@@ -293,21 +369,35 @@ const FluidRender: React.FC<FluidRenderProps> = ({
     observer?.observe(canvas);
     resize();
 
-    const t0 = Date.now();
+    // Time only advances while frames are drawn, so after sleeping off-screen
+    // the surface carries on from where it stopped instead of jumping ahead.
+    let elapsed = 0;
+    let last = performance.now();
 
     // Animation loop
     const draw = () => {
       if (!gl || !prog) return;
-      const { color1, color2, backgroundColor, speed, complexity, scale, elevation, glossiness } =
-        settingsRef.current;
+      const { speed, complexity, scale, elevation, glossiness } = settingsRef.current;
+      const now = performance.now();
+      elapsed += Math.min(0.1, (now - last) / 1000);
+      last = now;
+
+      // Read the colours back every frame, so a theme change shows at once.
+      // getComputedStyle is cheap, and they are only re-parsed when they change.
+      const css = colorRefs.current.map((el) => (el ? getComputedStyle(el).color : ""));
+      const key = css.join("|");
+      if (paletteRef.current?.key !== key) {
+        paletteRef.current = { key, vec: css.map(toVec3) };
+      }
+      const [color1, color2, background] = paletteRef.current.vec;
 
       // Update uniforms
       if (loc.res) gl.uniform2f(loc.res, canvas.width, canvas.height);
       if (loc.time)
-        gl.uniform1f(loc.time, reduce ? 0 : (Date.now() - t0) * 0.001);
+        gl.uniform1f(loc.time, reduce ? 0 : elapsed);
       if (loc.c1) gl.uniform3fv(loc.c1, color1);
       if (loc.c2) gl.uniform3fv(loc.c2, color2);
-      if (loc.bg) gl.uniform3fv(loc.bg, backgroundColor);
+      if (loc.bg) gl.uniform3fv(loc.bg, background);
       if (loc.speed) gl.uniform1f(loc.speed, speed);
       if (loc.comp) gl.uniform1f(loc.comp, complexity);
       if (loc.scale) gl.uniform1f(loc.scale, scale);
@@ -321,8 +411,29 @@ const FluidRender: React.FC<FluidRenderProps> = ({
 
     draw();
 
+    // A still frame repaints when the theme changes (a class or attribute on
+    // <html>), since there is no loop to pick up the new colours.
+    const themeObserver =
+      reduce && typeof MutationObserver !== "undefined" ? new MutationObserver(paintOnce) : null;
+    themeObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
+
+    // The loop runs only while the canvas can be seen: scrolled away or in a
+    // hidden tab it stops drawing. A reduced-motion still frame has no loop.
+    const stopWatching = reduce
+      ? () => {}
+      : watchVisibility(canvas, (visible) => {
+          cancelAnimationFrame(animationRef.current);
+          animationRef.current = 0;
+          if (visible) {
+            last = performance.now();
+            animationRef.current = requestAnimationFrame(draw);
+          }
+        });
+
     // Cleanup
     return () => {
+      stopWatching();
+      themeObserver?.disconnect();
       repaintRef.current = () => {};
       window.removeEventListener("resize", resize);
       observer?.disconnect();
@@ -341,13 +452,20 @@ const FluidRender: React.FC<FluidRenderProps> = ({
   }, [reduce]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className={`block w-full h-full ${className}`}
-      style={{ background: "transparent" }}
-    />
+    <div className={cn("relative", className)} {...props}>
+      <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block size-full" />
+      {[color, accentColor, backgroundColor].map((c, i) => (
+        <span
+          key={i}
+          ref={(el) => {
+            colorRefs.current[i] = el;
+          }}
+          hidden
+          style={{ color: c }}
+        />
+      ))}
+    </div>
   );
 };
 
-export default FluidRender;
+export default FluidShader;

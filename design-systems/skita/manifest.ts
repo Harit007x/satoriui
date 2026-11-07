@@ -8,9 +8,9 @@ import type { DesignSystemManifest } from "@/design-systems/types";
 export const skita: DesignSystemManifest = {
   slug: "skita",
   title: "Skita",
-  tagline: "Dense, monospaced, one green.",
+  tagline: "For task boards and tools people keep open all day.",
   description:
-    "A workspace system for project and task tools: Geist Mono as the interface face, Instrument Sans for titles, zinc neutrals with a single green, hairline rings instead of borders, tinted status colour and compact controls drawn 10% larger on desktop.",
+    "Skita fits a lot on screen without feeling cramped. Most text is monospaced, the palette is grey with a green accent, and controls are compact. It suits project trackers, issue boards and other work tools.",
   scopeClass: "ds-skita",
   fonts: [
     {
@@ -62,7 +62,7 @@ const heading = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrume
     },
   ],
   foundationNotes: {
-    colour: "Zinc for everything and one green. Status hues only ever appear as tints behind words.",
+    colour: "Grey for almost everything, with green as the only accent. Status colours appear as soft tints behind words.",
     type: "Two faces. Geist Mono carries the interface; Instrument Sans carries page titles and headline numbers. Sizes are quoted at the 110% desktop scale.",
     shape: "One radius and fractions of it. Depth is a 10% ring or one of Tailwind's small shadows, rarely both.",
   },

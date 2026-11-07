@@ -60,9 +60,9 @@ const PROJECTS = [
 /* Status is an icon in a colour, the way the board shows it. Green is
    "done"; amber is the only other hue, for work in progress. */
 const TASKS = [
-  { id: "SKI-112", title: "Onboarding checklist", icon: CircleDot, tone: "text-amber-500", who: "MK", due: "Today" },
+  { id: "SKI-112", title: "Onboarding checklist", icon: CircleDot, tone: "text-amber-500", who: "OL", due: "Today" },
   { id: "SKI-108", title: "Retry Stripe webhooks", icon: CircleCheck, tone: "text-primary-ink", who: "JO", due: "Done" },
-  { id: "SKI-104", title: "Drag to reorder roadmap", icon: Circle, tone: "text-muted-foreground", who: "MK", due: "Fri" },
+  { id: "SKI-104", title: "Drag to reorder roadmap", icon: Circle, tone: "text-muted-foreground", who: "OL", due: "Fri" },
   { id: "SKI-097", title: "Export docs to PDF", icon: CircleDashed, tone: "text-muted-foreground", who: "AL", due: "—" },
 ];
 
@@ -126,10 +126,10 @@ export function DashboardDemo() {
 
           <div className="mt-auto flex items-center gap-2 @4xl:px-2">
             <Avatar className="size-6">
-              <AvatarFallback>MK</AvatarFallback>
+              <AvatarFallback>OL</AvatarFallback>
             </Avatar>
             <span className="hidden min-w-0 @4xl:block">
-              <span className="block truncate text-2xs font-semibold">Mara Kim</span>
+              <span className="block truncate text-2xs font-semibold">Oskar Lind</span>
               <span className="block truncate text-3xs text-muted-foreground">Unlimited plan</span>
             </span>
           </div>

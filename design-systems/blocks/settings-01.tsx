@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Bell, CreditCard, Palette, ShieldCheck, TriangleAlert, User } from "lucide-react";
+import { Bell, Palette, TriangleAlert, User } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,8 +31,7 @@ const SECTIONS = [
   { id: "profile", label: "Profile", icon: User },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "appearance", label: "Appearance", icon: Palette },
-  { id: "security", label: "Security", icon: ShieldCheck },
-  { id: "billing", label: "Billing", icon: CreditCard },
+  { id: "danger-zone", label: "Danger zone", icon: TriangleAlert },
 ];
 
 const NOTIFICATIONS = [
@@ -74,7 +73,7 @@ export function Settings01({ className, ...props }: React.ComponentProps<"div">)
             <CardContent className="flex flex-col gap-5">
               <div className="flex items-center gap-4">
                 <Avatar className="size-12">
-                  <AvatarFallback>MK</AvatarFallback>
+                  <AvatarFallback>TR</AvatarFallback>
                 </Avatar>
                 <div className="flex gap-2">
                   <Button variant="outline" size="sm">
@@ -88,7 +87,7 @@ export function Settings01({ className, ...props }: React.ComponentProps<"div">)
               <div className="grid gap-4 @xl/settings:grid-cols-2">
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="settings-name">Full name</Label>
-                  <Input id="settings-name" name="name" defaultValue="Mara Kim" autoComplete="name" />
+                  <Input id="settings-name" name="name" defaultValue="Tomás Ruiz" autoComplete="name" />
                 </div>
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="settings-email">Email</Label>
@@ -96,7 +95,7 @@ export function Settings01({ className, ...props }: React.ComponentProps<"div">)
                     id="settings-email"
                     name="email"
                     type="email"
-                    defaultValue="mara@northwind.co"
+                    defaultValue="tomas@duebird.app"
                     autoComplete="email"
                   />
                 </div>
@@ -171,7 +170,7 @@ export function Settings01({ className, ...props }: React.ComponentProps<"div">)
             </CardContent>
           </Card>
 
-          <Card className="gap-4">
+          <Card id="danger-zone" className="gap-4">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <TriangleAlert className="size-4 text-destructive" aria-hidden="true" />

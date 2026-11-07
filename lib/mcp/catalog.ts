@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getDesignSystem } from "@/design-systems";
+import { getBlock } from "@/design-systems/blocks/manifest";
 import type { DesignSystemManifest } from "@/design-systems/types";
 import { flattenComponentsNav, SITE_URL } from "@/utils/constants";
 import { buildUsageSnippet, getExportInfo, getRegistry, type RegistryItem } from "../registry";
@@ -11,7 +12,7 @@ import { buildUsageSnippet, getExportInfo, getRegistry, type RegistryItem } from
  * would install from this deployment.
  */
 
-export type ItemKind = "component" | "design-system";
+export type ItemKind = "component" | "design-system" | "block";
 
 export type CatalogEntry = {
   name: string;
@@ -44,8 +45,10 @@ export type InstallPlan = {
   usage?: string;
 };
 
+// Design systems and blocks are both registry:block items; blocks are the
+// ones listed in the blocks manifest.
 export const kindOf = (item: RegistryItem): ItemKind =>
-  item.type === "registry:block" ? "design-system" : "component";
+  item.type !== "registry:block" ? "component" : getBlock(item.name) ? "block" : "design-system";
 
 export const registryUrl = (name: string) => `${SITE_URL}/r/${name}.json`;
 
@@ -55,10 +58,12 @@ const componentPaths = new Map(
   flattenComponentsNav().flatMap((nav) => (nav.name ? [[nav.name, nav.path] as const] : [])),
 );
 
-export const docsUrl = (item: RegistryItem) =>
-  kindOf(item) === "design-system"
-    ? `${SITE_URL}/design-systems/${item.name}`
-    : `${SITE_URL}${componentPaths.get(item.name) ?? `/components/${item.name}`}`;
+export function docsUrl(item: RegistryItem): string {
+  const kind = kindOf(item);
+  if (kind === "design-system") return `${SITE_URL}/design-systems/${item.name}`;
+  if (kind === "block") return `${SITE_URL}/design-systems/blocks/${item.name}`;
+  return `${SITE_URL}${componentPaths.get(item.name) ?? `/components/${item.name}`}`;
+}
 
 export function listItems(kind: ItemKind | "all" = "all"): RegistryItem[] {
   const items = getRegistry().items;
@@ -187,9 +192,19 @@ export function getInstallPlan(item: RegistryItem): InstallPlan {
     return plan;
   }
 
+  const block = kind === "block" ? getBlock(item.name) : undefined;
+  if (block) {
+    const from = `@/components/satori-ui/blocks/${block.files[0].replace(/\.tsx$/, "")}`;
+    plan.usage = `import { ${block.exportName} } from "${from}";\n\nexport default function Page() {\n  return <${block.exportName} />;\n}`;
+    plan.steps.push(
+      "A block takes its look from a Satori UI design system (cueit, skita or folio). Install one first if the project has none, and render the block inside its scope class.",
+    );
+    return plan;
+  }
+
   const [main] = readItemFiles(item);
   if (main) {
-    plan.usage = buildUsageSnippet(main.target, getExportInfo(item.name, main.content));
+    plan.usage = buildUsageSnippet(main.target, getExportInfo(item.name, main.content), item.meta?.usage);
     plan.steps.push(
       "Components import cn from @/lib/utils (standard in shadcn projects) and need Tailwind CSS v4.",
     );

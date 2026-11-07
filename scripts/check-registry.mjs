@@ -64,6 +64,19 @@ for (const item of registry.items) {
 
   const declared = new Set([...(item.dependencies ?? []), ...(item.devDependencies ?? [])].map(packageOf));
   const uiDeps = new Set((item.registryDependencies ?? []).filter((d) => !d.includes("/")));
+  // Satori UI items this one depends on, e.g. "@satoriui/blur-reveal".
+  const satoriDeps = new Set(
+    (item.registryDependencies ?? []).filter((d) => d.startsWith("@satoriui/")).map((d) => d.slice("@satoriui/".length)),
+  );
+  for (const dep of satoriDeps) {
+    if (!registry.items.some((i) => i.name === dep)) fail(`registryDependencies names @satoriui/${dep}, which is not in registry.json`);
+  }
+  // Where each of those installs its files, minus the extension.
+  const satoriTargets = new Set(
+    registry.items
+      .filter((i) => satoriDeps.has(i.name))
+      .flatMap((i) => i.files.map((f) => (f.target ?? "").replace(/\.(tsx?|jsx?)$/, ""))),
+  );
   const shippedTargets = new Set(item.files.map((f) => (f.target ?? "").replace(/\.(tsx?|jsx?)$/, "")));
   const shippedPaths = new Set(item.files.map((f) => path.normalize(f.path)));
 
@@ -89,6 +102,8 @@ for (const item of registry.items) {
         const ui = spec.match(/^@\/components\/ui\/([\w-]+)$/);
         if (ui) {
           if (!uiDeps.has(ui[1])) fail(`${file.path}: imports ${spec} but registryDependencies lacks "${ui[1]}"`);
+        } else if (satoriTargets.has(spec.replace(/^@\//, ""))) {
+          continue;
         } else if (!shippedTargets.has(spec.replace(/^@\//, ""))) {
           fail(`${file.path}: imports ${spec}, which does not ship with the item`);
         }

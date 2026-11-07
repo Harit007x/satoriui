@@ -25,9 +25,9 @@ const fail = (error: unknown) => ({
 });
 
 const kindSchema = z
-  .enum(["component", "design-system", "all"])
+  .enum(["component", "design-system", "block", "all"])
   .default("all")
-  .describe('"component" for single components, "design-system" for full themes, or "all".');
+  .describe('"component" for single components, "design-system" for full themes, "block" for screens and page sections built on a design system, or "all".');
 
 /** A fresh server per request: the HTTP endpoint is stateless. */
 export function createSatoriMcpServer() {
@@ -36,7 +36,7 @@ export function createSatoriMcpServer() {
     { instructions: SERVER_INSTRUCTIONS },
   );
 
-  // ─── Tools ──────────────────────────────────────────────────────────────
+  // Tools
 
   server.registerTool(
     "list_components",
@@ -134,7 +134,7 @@ export function createSatoriMcpServer() {
     },
   );
 
-  // ─── Resources ──────────────────────────────────────────────────────────
+  // Resources
 
   server.registerResource(
     "registry",
@@ -182,7 +182,7 @@ export function createSatoriMcpServer() {
     },
   );
 
-  // ─── Prompts ────────────────────────────────────────────────────────────
+  // Prompts
 
   server.registerPrompt(
     "explain-component",

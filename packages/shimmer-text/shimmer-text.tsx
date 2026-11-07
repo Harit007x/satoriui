@@ -33,125 +33,81 @@ function useShouldReduceMotion(mode: ReducedMotion = "user") {
   return device;
 }
 
-type Variant =
-  | "default"
-  | "secondary"
-  | "destructive"
-  | "red"
-  | "blue"
-  | "green"
-  | "yellow"
-  | "purple"
-  | "pink"
-  | "orange"
-  | "cyan"
-  | "indigo"
-  | "violet"
-  | "rose"
-  | "amber"
-  | "lime"
-  | "emerald"
-  | "sky"
-  | "slate"
-  | "fuchsia";
-
-interface ShimmerTextProps {
+interface ShimmerTextProps
+  extends Omit<
+    React.ComponentProps<"span">,
+    "onAnimationStart" | "onAnimationEnd" | "onDrag" | "onDragStart" | "onDragEnd"
+  > {
+  /** The text to shimmer. Its colour comes from the surrounding text, or from className. */
   children: React.ReactNode;
+  /** Classes for the text element, for example a text colour such as "text-emerald-600". */
   className?: string;
-  variant?: Variant;
+  /** Seconds for one sweep of the highlight across the text. */
   duration?: number;
+  /** Seconds before the first sweep. Sweeps then repeat with a 1.5 second pause. */
   delay?: number;
   /** Width of the bright band, as a percentage of the sweep (0-100). @default 20 */
   spread?: number;
-  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  /**
+   * "user" follows a surrounding MotionConfig, then the visitor's reduce-motion setting.
+   * "always" and "never" force the calm or the full version.
+   */
   reducedMotion?: ReducedMotion;
 }
 
-const variantMap: Record<Variant, string> = {
-  default: "",
-  secondary: "text-secondary-foreground",
-  destructive: "text-destructive dark:text-destructive-foreground",
-  red: "text-red-600 dark:text-red-400",
-  blue: "text-blue-600 dark:text-blue-400",
-  green: "text-green-600 dark:text-green-400",
-  yellow: "text-yellow-600 dark:text-yellow-400",
-  purple: "text-purple-600 dark:text-purple-400",
-  pink: "text-pink-600 dark:text-pink-400",
-  orange: "text-orange-600 dark:text-orange-400",
-  cyan: "text-cyan-600 dark:text-cyan-400",
-  indigo: "text-indigo-600 dark:text-indigo-400",
-  violet: "text-violet-600 dark:text-violet-400",
-  rose: "text-rose-600 dark:text-rose-400",
-  amber: "text-amber-600 dark:text-amber-400",
-  lime: "text-lime-600 dark:text-lime-400",
-  emerald: "text-emerald-600 dark:text-emerald-400",
-  sky: "text-sky-600 dark:text-sky-400",
-  slate: "text-slate-600 dark:text-slate-400",
-  fuchsia: "text-fuchsia-600 dark:text-fuchsia-400",
-};
-
-export function ShimmerText({
+const ShimmerText = ({
   children,
   className,
-  variant = "default",
+  style,
   duration = 1.5,
   delay = 1.5,
   spread = 20,
   reducedMotion = "user",
-}: ShimmerTextProps) {
+  ...props
+}: ShimmerTextProps) => {
   // The bright band sits centred in the gradient; spread sets how wide it is.
   const band = Math.min(100, Math.max(0, spread)) / 2;
   // The sweep loops forever, so reduced motion shows the text without it.
   const reduce = useShouldReduceMotion(reducedMotion);
   if (reduce) {
     return (
-      <div className="group overflow-hidden">
-        <div className={cn("inline-block", variantMap[variant], className)}>
-          <span>{children}</span>
-        </div>
-      </div>
+      <span className={cn("inline-block", className)} style={style} {...props}>
+        {children}
+      </span>
     );
   }
 
   return (
-    <div className="group overflow-hidden">
-      <div>
-        <motion.div
-          className={cn(
-            "inline-block [--shimmer-contrast:rgba(255,255,255,0.6)] dark:[--shimmer-contrast:rgba(0,0,0,0.5)]",
-            variantMap[variant],
-            className,
-          )}
-          style={
-            {
-              WebkitTextFillColor: "transparent",
-              background:
-                `currentColor linear-gradient(to right, currentColor 0%, var(--shimmer-contrast) ${50 - band}%, var(--shimmer-contrast) ${50 + band}%, currentColor 100%)`,
-              WebkitBackgroundClip: "text",
-              backgroundClip: "text",
-              backgroundRepeat: "no-repeat",
-              backgroundSize: "50% 200%",
-            } as React.CSSProperties
-          }
-          initial={{
-            backgroundPositionX: "250%",
-          }}
-          animate={{
-            backgroundPositionX: ["-100%", "250%"],
-          }}
-          transition={{
-            duration: duration,
-            delay: delay,
-            repeat: Infinity,
-            repeatDelay: 1.5,
-            ease: "linear",
-          }}
-        >
-          <span>{children}</span>
-        </motion.div>
-      </div>
-    </div>
+    <motion.span
+      {...props}
+      // The text is painted with a gradient from its own colour (currentColor)
+      // to a contrasting band, so any text colour shimmers.
+      className={cn(
+        "inline-block [--shimmer-contrast:rgba(255,255,255,0.6)] dark:[--shimmer-contrast:rgba(0,0,0,0.5)]",
+        className,
+      )}
+      style={{
+        ...style,
+        WebkitTextFillColor: "transparent",
+        background: `currentColor linear-gradient(to right, currentColor 0%, var(--shimmer-contrast) ${50 - band}%, var(--shimmer-contrast) ${50 + band}%, currentColor 100%)`,
+        WebkitBackgroundClip: "text",
+        backgroundClip: "text",
+        backgroundRepeat: "no-repeat",
+        backgroundSize: "50% 200%",
+      }}
+      initial={{ backgroundPositionX: "250%" }}
+      animate={{ backgroundPositionX: ["-100%", "250%"] }}
+      transition={{
+        duration,
+        delay,
+        repeat: Infinity,
+        repeatDelay: 1.5,
+        ease: "linear",
+      }}
+    >
+      {children}
+    </motion.span>
   );
-}
+};
 
 export default ShimmerText;

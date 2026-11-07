@@ -51,7 +51,7 @@ const FILTERS = ["All", "Active", "Trial", "Past due", "Cancelled"] as const;
 type Filter = (typeof FILTERS)[number];
 
 const SAMPLE: CustomerRow[] = [
-  { id: "c_01", name: "Lumen Labs", email: "ops@lumenlabs.io", status: "Active", plan: "Growth", mrr: 490, joined: "Mar 2024" },
+  { id: "c_01", name: "Kettle & Fern", email: "ops@kettleandfern.com", status: "Active", plan: "Growth", mrr: 490, joined: "Mar 2024" },
   { id: "c_02", name: "Fieldnote", email: "hello@fieldnote.app", status: "Trial", plan: "Starter", mrr: 0, joined: "Nov 2025" },
   { id: "c_03", name: "Harbor & Co", email: "billing@harbor.co", status: "Past due", plan: "Growth", mrr: 490, joined: "Jan 2025" },
   { id: "c_04", name: "Quill Studio", email: "team@quill.studio", status: "Cancelled", plan: "Starter", mrr: 0, joined: "Jun 2024" },

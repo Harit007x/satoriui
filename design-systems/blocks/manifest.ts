@@ -6,7 +6,7 @@
  * Kept free of React so the registry, MCP catalogue and docs can all read it.
  */
 
-export type BlockCategory = "application" | "page";
+export type BlockCategory = "marketing" | "application" | "page";
 
 export type BlockManifest = {
   /** Registry item name and URL segment. */
@@ -18,7 +18,7 @@ export type BlockManifest = {
   files: string[];
   /** The exported component, as a reader would import it. */
   exportName: string;
-  /** shadcn/ui primitives the block uses. */
+  /** shadcn/ui primitives the block uses, and @satoriui/* components. */
   registryDependencies: string[];
   /** npm packages beyond React. */
   dependencies: string[];
@@ -84,6 +84,66 @@ export const BLOCKS: BlockManifest[] = [
     exportName: "Pricing01",
     registryDependencies: ["badge", "button", "tabs"],
     dependencies: ["lucide-react"],
+  },
+  {
+    name: "hero-01",
+    title: "Hero",
+    description: "A landing hero: an announcement, a headline that blurs in, two actions and a line of proof, over a Kinetic Grid drawn in the system's own colours.",
+    category: "marketing",
+    files: ["hero-01.tsx"],
+    exportName: "Hero01",
+    registryDependencies: ["badge", "button", "@satoriui/blur-reveal", "@satoriui/kinetic-grid"],
+    dependencies: ["lucide-react"],
+  },
+  {
+    name: "logo-cloud-01",
+    title: "Logo cloud",
+    description: "A strip of four proof points, each a muted icon, a name and one line, split by hairline dividers: backs the page up without competing with it.",
+    category: "marketing",
+    files: ["logo-cloud-01.tsx"],
+    exportName: "LogoCloud01",
+    registryDependencies: [],
+    dependencies: ["lucide-react"],
+  },
+  {
+    name: "features-01",
+    title: "Features",
+    description: "Six features on tiles, each an icon, a name and one sentence, under a heading that slides up as it scrolls into view.",
+    category: "marketing",
+    files: ["features-01.tsx"],
+    exportName: "Features01",
+    registryDependencies: ["@satoriui/slide-up-reveal"],
+    dependencies: ["lucide-react"],
+  },
+  {
+    name: "testimonials-01",
+    title: "Testimonials",
+    description: "Customer quotes, one featured on the emphasised surface and the rest on tiles beside it, each signed with a name and role.",
+    category: "marketing",
+    files: ["testimonials-01.tsx"],
+    exportName: "Testimonials01",
+    registryDependencies: ["avatar"],
+    dependencies: [],
+  },
+  {
+    name: "cta-01",
+    title: "Call to action",
+    description: "The closing call to action on the emphasised surface, with a heading that blurs in as it scrolls into view.",
+    category: "marketing",
+    files: ["cta-01.tsx"],
+    exportName: "Cta01",
+    registryDependencies: ["button", "@satoriui/blur-reveal"],
+    dependencies: ["lucide-react"],
+  },
+  {
+    name: "footer-01",
+    title: "Footer",
+    description: "A site footer: brand and tagline, a newsletter sign-up, three columns of links and a row of legal links.",
+    category: "marketing",
+    files: ["footer-01.tsx"],
+    exportName: "Footer01",
+    registryDependencies: ["button", "input", "label"],
+    dependencies: [],
   },
   {
     name: "empty-state-01",

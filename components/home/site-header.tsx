@@ -5,16 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { Logo } from "@/components/logo";
-import { Icons } from "@/components/icons";
 import { ThemeToggle } from "@/components/docs/theme-toggle";
-import { GITHUB_URL } from "@/utils/constants";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/components", label: "Components" },
   { href: "/design-systems", label: "Design systems" },
   { href: "/components/mcp", label: "MCP" },
-  { href: "/saas", label: "Example" },
 ];
 
 const EASE = [0.2, 0, 0.2, 1] as const;
@@ -128,15 +125,6 @@ export function SiteHeader() {
             </nav>
 
             <div className="ml-auto flex items-center gap-0.5 md:ml-0">
-              <a
-                href={GITHUB_URL}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="GitHub repository"
-                className="hidden size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground sm:inline-flex"
-              >
-                <Icons.github className="size-4" />
-              </a>
               <ThemeToggle />
               <Link
                 href="/components"
@@ -188,15 +176,6 @@ export function SiteHeader() {
                 ))}
               </nav>
               <div className="mt-2 flex items-center gap-2 border-t pt-2">
-                <a
-                  href={GITHUB_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full border text-sm font-medium text-foreground transition-colors hover:bg-foreground/[0.05]"
-                >
-                  <Icons.github className="size-4" />
-                  GitHub
-                </a>
                 <Link
                   href="/components"
                   onClick={() => setMenuOpen(false)}

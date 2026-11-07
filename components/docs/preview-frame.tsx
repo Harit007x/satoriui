@@ -4,6 +4,7 @@ import { ReactNode, useState } from "react";
 import { MotionConfig } from "motion/react";
 import { Code2, Eye, Moon, RotateCcw, Snail, Sun } from "lucide-react";
 import { useMotionPreference } from "@/lib/motion-preference";
+import { usePreviewTheme } from "@/lib/preview-theme";
 import { cn } from "@/lib/utils";
 import { CodeView } from "./code-view";
 import { CopyButton } from "./copy-button";
@@ -43,7 +44,8 @@ export function PreviewFrame({
   motionToggle,
 }: PreviewFrameProps) {
   const [tab, setTab] = useState<"preview" | "code">("preview");
-  const [dark, setDark] = useState(false);
+  const previewTheme = usePreviewTheme();
+  const dark = previewTheme.dark;
   const [replayKey, setReplayKey] = useState(0);
   const zoom = scale && scale > 0 ? scale : 1;
   const motion = useMotionPreference();
@@ -112,7 +114,8 @@ export function PreviewFrame({
               )}
               <button
                 type="button"
-                onClick={() => setDark((v) => !v)}
+                onClick={previewTheme.toggle}
+                aria-pressed={previewTheme.overridden}
                 aria-label={dark ? "Preview in light mode" : "Preview in dark mode"}
                 title={dark ? "Light preview" : "Dark preview"}
                 className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -137,7 +140,7 @@ export function PreviewFrame({
 
       {/* Body */}
       {tab === "preview" ? (
-        <div className={cn(dark && "dark")}>
+        <div className={previewTheme.className}>
           <div
             className={cn(
               "relative bg-background text-foreground transition-colors",

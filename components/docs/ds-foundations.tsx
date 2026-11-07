@@ -127,7 +127,7 @@ function Block({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-24 space-y-4">
+    <section id={id} className="scroll-mt-24 lg:scroll-mt-10 space-y-4">
       <div className="space-y-1">
         <h3 className="text-lg font-semibold leading-tight tracking-tight text-foreground">{title}</h3>
         <p className="max-w-2xl text-[13.5px] leading-relaxed text-muted-foreground">{blurb}</p>

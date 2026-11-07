@@ -51,7 +51,7 @@ export type Form01Props = Omit<React.ComponentProps<"form">, "onSubmit"> & {
   onCancel?: () => void;
 };
 
-export function Form01({ urlPrefix = "northwind.app/", onCreate, onCancel, className, ...props }: Form01Props) {
+export function Form01({ urlPrefix = "duebird.app/", onCreate, onCancel, className, ...props }: Form01Props) {
   const [name, setName] = React.useState("");
   const [slug, setSlug] = React.useState("");
   const [slugEdited, setSlugEdited] = React.useState(false);
@@ -171,7 +171,7 @@ export function Form01({ urlPrefix = "northwind.app/", onCreate, onCancel, class
             <Checkbox id="project-invite" name="invite" defaultChecked className="mt-0.5" />
             <div>
               <Label htmlFor="project-invite">Invite my team</Label>
-              <p className="ds-small mt-0.5 text-muted-foreground">Everyone in Northwind gets an email.</p>
+              <p className="ds-small mt-0.5 text-muted-foreground">Everyone in Duebird gets an email.</p>
             </div>
           </div>
         </CardContent>

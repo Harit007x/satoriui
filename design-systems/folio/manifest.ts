@@ -7,9 +7,9 @@ import type { DesignSystemManifest } from "@/design-systems/types";
 export const folio: DesignSystemManifest = {
   slug: "folio",
   title: "Folio",
-  tagline: "Paper, ink and one vermilion.",
+  tagline: "For reports, research and long reads.",
   description:
-    "An editorial system for products that publish: reports, research, finance and long reads. Warm paper grounds, ink-black text and buttons, a single vermilion, serif italic titles and figures, small-caps labels, hairline rules in place of shadows and corners that are nearly square.",
+    "Folio looks like a printed report: off-white paper, black text, serif headings and a red-orange accent. It suits products where people read closely, such as research, finance and publishing.",
   scopeClass: "ds-folio",
   fonts: [
     {
@@ -73,7 +73,7 @@ const serif = Instrument_Serif({
     },
   ],
   foundationNotes: {
-    colour: "Warm paper, ink and one vermilion. Status hues appear only as tints behind words, and the green is muted so it never competes.",
+    colour: "Off-white paper, black ink and a red-orange accent. Status colours appear as soft tints behind words, and the green is muted so it never competes.",
     type: "Three faces with separate jobs: Instrument Serif italic to name, Geist to read, Geist Mono in small caps to label.",
     shape: "Nearly square, and flat. Depth is a hairline rule; only floating surfaces cast a shadow.",
   },

@@ -1,7 +1,16 @@
 "use client";
 
 import { MotionConfigContext } from "motion/react";
-import { useEffect, useRef, useCallback, useSyncExternalStore, ReactNode, useContext, type MouseEvent as ReactMouseEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useCallback,
+  useSyncExternalStore,
+  useContext,
+  type ComponentProps,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+} from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,7 +42,38 @@ function useShouldReduceMotion(mode: ReducedMotion = "user") {
   return device;
 }
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+
+/**
+ * Calls onChange(true) while `element` is on screen (or within 200px of it)
+ * and the tab is showing, and onChange(false) otherwise, so an animation
+ * loop can sleep while nobody can see it. Returns a function that stops
+ * watching.
+ */
+function watchVisibility(element: Element, onChange: (visible: boolean) => void) {
+  let onScreen = true;
+  let last: boolean | null = null;
+  const update = () => {
+    const visible = onScreen && document.visibilityState === "visible";
+    if (visible !== last) onChange((last = visible));
+  };
+  const observer =
+    typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(
+          ([entry]) => {
+            onScreen = entry.isIntersecting;
+            update();
+          },
+          { rootMargin: "200px" },
+        )
+      : null;
+  observer?.observe(element);
+  document.addEventListener("visibilitychange", update);
+  update();
+  return () => {
+    observer?.disconnect();
+    document.removeEventListener("visibilitychange", update);
+  };
+}
 
 interface Point {
   x: number;
@@ -48,8 +88,6 @@ interface Ripple {
   born: number;
 }
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-
 // Sizes are tuned for a full-screen background. Smaller containers scale them
 // down (see getMetrics) so a card shows the same grid, not a zoomed-in corner.
 const CELL_SIZE = 55;
@@ -60,7 +98,6 @@ const RIPPLE_SPEED = 400; // px per second
 const RIPPLE_WIDTH = 55;
 const LERP_SPEED = 0.08;
 
-const LINE_BASE   = { r: 255, g: 255, b: 255, a: 0.13 };
 const NODE_BASE_RADIUS   = 1.8;
 const NODE_ACTIVE_RADIUS = 3.2;
 
@@ -94,8 +131,6 @@ function getMetrics(w: number, h: number): Metrics {
   };
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
 function lerpN(a: number, b: number, t: number) {
   return a + (b - a) * t;
 }
@@ -112,6 +147,28 @@ function lerpColor(
   return `rgba(${r},${g},${b},${a.toFixed(3)})`;
 }
 
+type RGB = { r: number; g: number; b: number };
+
+let colorProbe: CanvasRenderingContext2D | null | undefined;
+
+/**
+ * Any CSS colour the browser understands (rgb, hex, oklch, color-mix …) as
+ * RGB, by painting one pixel and reading it back. Theme tokens are often
+ * oklch, which canvas gradients and lerps cannot use directly.
+ */
+function toRgb(css: string): RGB {
+  if (colorProbe === undefined) {
+    colorProbe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  }
+  if (!colorProbe || !css) return { r: 128, g: 128, b: 128 };
+  colorProbe.clearRect(0, 0, 1, 1);
+  colorProbe.fillStyle = "#808080";
+  colorProbe.fillStyle = css;
+  colorProbe.fillRect(0, 0, 1, 1);
+  const [r, g, b] = colorProbe.getImageData(0, 0, 1, 1).data;
+  return { r, g, b };
+}
+
 /**
  * The grid invites rapid clicking (each click is a ripple), which the browser
  * reads as a double or triple click and answers by selecting text. Cancel
@@ -124,29 +181,50 @@ function preventMultiClickSelect(e: ReactMouseEvent) {
   e.preventDefault();
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
+interface KineticGridProps extends Omit<ComponentProps<"div">, "color"> {
+  /**
+   * Content shown over the grid. It fills the grid, so lay it out yourself, for example
+   * with flex centring.
+   */
+  children?: ReactNode;
+  /**
+   * Classes for the wrapper. The grid fills it, so give it a height. Its background shows
+   * through the grid.
+   */
+  className?: string;
+  /**
+   * Colour of the lines and dots, as any CSS colour, including a theme variable. They are
+   * drawn faintly, so pick the colour you would use for text on this background.
+   * @default "currentColor"
+   */
+  color?: string;
+  /**
+   * Colour of the glow under the pointer and of the click ripples, as any CSS colour.
+   * @default "var(--primary)"
+   */
+  accentColor?: string;
+  /**
+   * "user" follows a surrounding MotionConfig, then the visitor's reduce-motion setting.
+   * "always" and "never" force the calm or the full version.
+   */
+  reducedMotion?: ReducedMotion;
+}
 
 export default function KineticGrid({
   children,
   className,
-  globalColor = "default",
-  colorScheme = "dark",
+  color = "currentColor",
+  accentColor = "var(--primary)",
   reducedMotion = "user",
-}: {
-  children?: ReactNode;
-  className?: string;
-  globalColor?: "default" | "monochrome";
-  /**
-   * "dark" draws its own near-black field. "light" draws soft slate lines on
-   * a transparent canvas, so it sits on a light page, and the hover glow
-   * tints rather than darkens. @default "dark"
-   */
-  colorScheme?: "dark" | "light";
-  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
-  reducedMotion?: ReducedMotion;
-}) {
+  ref,
+  onMouseDown,
+  ...props
+}: KineticGridProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef   = useRef<HTMLDivElement>(null);
+  const baseRef   = useRef<HTMLSpanElement>(null);
+  const accentRef = useRef<HTMLSpanElement>(null);
+  const paletteRef = useRef<{ key: string; base: RGB; accent: RGB } | null>(null);
 
   const mouseRef       = useRef<Point>({ x: -9999, y: -9999 });
   const targetMouseRef = useRef<Point>({ x: -9999, y: -9999 });
@@ -158,8 +236,6 @@ export default function KineticGrid({
   // Reduced motion: the grid still bends under the pointer, but it tracks it
   // directly instead of easing after it, and clicks send out no ripples.
   const reduce = useShouldReduceMotion(reducedMotion);
-
-  // ── Warp ────────────────────────────────────────────────────────────────────
 
   const getWarpedPoint = useCallback(
     (
@@ -222,8 +298,6 @@ export default function KineticGrid({
     []
   );
 
-  // ── Draw ────────────────────────────────────────────────────────────────────
-
   const draw = useCallback(
     (now: number) => {
       const canvas = canvasRef.current;
@@ -235,65 +309,34 @@ export default function KineticGrid({
       const mouse   = mouseRef.current;
       const ripples = ripplesRef.current;
 
-      // `bg: null` leaves the canvas transparent.
-      const theme =
-        colorScheme === "light"
-          ? {
-              default: {
-                bg: null,
-                dot: "rgba(15,23,42,0.07)",
-                lineBase: { r: 15, g: 23, b: 42, a: 0.075 },
-                nodeBase: { r: 15, g: 23, b: 42, a: 0.16 },
-                lineActive: { r: 59, g: 130, b: 246, a: 0.8 },
-                nodeActive: { r: 37, g: 99, b: 235, a: 1.0 },
-                glow: "96,165,250",
-                ripple: "59,130,246",
-              },
-              monochrome: {
-                bg: null,
-                dot: "rgba(0,0,0,0.07)",
-                lineBase: { r: 0, g: 0, b: 0, a: 0.075 },
-                nodeBase: { r: 0, g: 0, b: 0, a: 0.16 },
-                lineActive: { r: 0, g: 0, b: 0, a: 0.75 },
-                nodeActive: { r: 0, g: 0, b: 0, a: 0.9 },
-                glow: "0,0,0",
-                ripple: "0,0,0",
-              },
-            }[globalColor ?? "default"]
-          : {
-              default: {
-                bg: "#161618",
-                dot: "rgba(255,255,255,0.05)",
-                lineBase: LINE_BASE,
-                nodeBase: { r: 255, g: 255, b: 255, a: 0.2 },
-                lineActive: { r: 74, g: 158, b: 255, a: 0.9 },
-                nodeActive: { r: 74, g: 158, b: 255, a: 1.0 },
-                glow: "74,158,255",
-                ripple: "100,180,255",
-              },
-              monochrome: {
-                bg: "#000000",
-                dot: "rgba(255,255,255,0.05)",
-                lineBase: LINE_BASE,
-                nodeBase: { r: 255, g: 255, b: 255, a: 0.2 },
-                lineActive: { r: 255, g: 255, b: 255, a: 0.9 },
-                nodeActive: { r: 255, g: 255, b: 255, a: 1.0 },
-                glow: "255,255,255",
-                ripple: "255,255,255",
-              },
-            }[globalColor ?? "default"];
+      // Both colours may be CSS variables or currentColor, so they are read
+      // back from two hidden spans every frame. getComputedStyle is cheap when
+      // nothing changed, and the colours are only re-parsed when they did (a
+      // dark-mode toggle, a different design system around the grid).
+      const baseCss = baseRef.current ? getComputedStyle(baseRef.current).color : "";
+      const accentCss = accentRef.current ? getComputedStyle(accentRef.current).color : baseCss;
+      const key = `${baseCss}|${accentCss}`;
+      if (paletteRef.current?.key !== key) {
+        paletteRef.current = { key, base: toRgb(baseCss), accent: toRgb(accentCss) };
+      }
+      const { base, accent } = paletteRef.current;
+
+      // The canvas stays transparent: the wrapper's background shows through.
+      const theme = {
+        dot: `rgba(${base.r},${base.g},${base.b},0.07)`,
+        lineBase: { ...base, a: 0.1 },
+        nodeBase: { ...base, a: 0.2 },
+        lineActive: { ...accent, a: 0.85 },
+        nodeActive: { ...accent, a: 1 },
+        glow: `${accent.r},${accent.g},${accent.b}`,
+        ripple: `${accent.r},${accent.g},${accent.b}`,
+      };
 
       const m = getMetrics(W, H);
 
       // Draw in CSS pixels; the backing store is scaled for sharp lines.
       ctx.setTransform(dprRef.current, 0, 0, dprRef.current, 0, 0);
       ctx.clearRect(0, 0, W, H);
-
-      // Background
-      if (theme.bg) {
-        ctx.fillStyle = theme.bg;
-        ctx.fillRect(0, 0, W, H);
-      }
 
       // Static background dot texture
       ctx.fillStyle = theme.dot;
@@ -309,13 +352,12 @@ export default function KineticGrid({
       for (let i = ripples.length - 1; i >= 0; i--) {
         const r   = ripples[i];
         const age = (now - r.born) / 1000;
-        // FIX: Ensure radius is never negative
         r.radius = Math.max(0, age * m.rippleSpeed);
         r.opacity = Math.max(0, 1 - age * 1.2);
         if (r.opacity <= 0) ripples.splice(i, 1);
       }
 
-      // ── Build warped grid ─────────────────────────────────────────────────
+      // Build warped grid
       const cols = Math.max(2, Math.ceil(W / m.cell)) + 1;
       const rows = Math.max(2, Math.ceil(H / m.cell)) + 1;
       const cellW = W / (cols - 1);
@@ -336,7 +378,7 @@ export default function KineticGrid({
         }
       }
 
-      // ── Grid lines ────────────────────────────────────────────────────────
+      // Grid lines
       const drawSeg = (p1: Point, p2: Point, pr1: number, pr2: number) => {
         const avg = (pr1 + pr2) / 2;
         const t   = avg * avg * (3 - 2 * avg); // smoothstep
@@ -358,7 +400,7 @@ export default function KineticGrid({
         for (let row = 0; row < rows - 1; row++)
           drawSeg(pts[row][col], pts[row + 1][col], prox[row][col], prox[row + 1][col]);
 
-      // ── Intersection nodes ────────────────────────────────────────────────
+      // Intersection nodes
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
           const p  = pts[row][col];
@@ -386,21 +428,17 @@ export default function KineticGrid({
         }
       }
 
-      // ── Ripple rings ──────────────────────────────────────────────────────
+      // Ripple rings
       for (const r of ripples) {
-        // FIX: Ensure radius is positive before drawing arc
-        const safeRadius = Math.max(0, r.radius);
         ctx.beginPath();
-        ctx.arc(r.x, r.y, safeRadius, 0, Math.PI * 2);
+        ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(${theme.ripple},${(r.opacity * 0.28).toFixed(3)})`;
         ctx.lineWidth   = 1.5;
         ctx.stroke();
       }
     },
-    [getWarpedPoint, globalColor, colorScheme]
+    [getWarpedPoint]
   );
-
-  // ── Setup + animation loop ──────────────────────────────────────────────────
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -422,12 +460,13 @@ export default function KineticGrid({
     // A wrapper taller than the screen (a page background) gets a canvas one
     // screen tall that sticks to the viewport while the wrapper scrolls. A
     // shorter one (a hero, a card) gets a canvas exactly its size, pinned to
-    // it, so the grid never slides around inside the box.
+    // it, so the grid never slides around inside the box. Layout size, not
+    // the on-screen rect, so a scaled-down parent (a thumbnail) still gets a
+    // canvas that fills it.
     const setSize = () => {
-      const rect = wrap.getBoundingClientRect();
-      const tall = rect.height > window.innerHeight;
-      const w = Math.max(1, Math.round(rect.width));
-      const h = Math.max(1, Math.round(tall ? window.innerHeight : rect.height));
+      const tall = wrap.offsetHeight > window.innerHeight;
+      const w = Math.max(1, wrap.offsetWidth);
+      const h = Math.max(1, tall ? window.innerHeight : wrap.offsetHeight);
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       if (slotRef.current) slotRef.current.style.position = tall ? "sticky" : "absolute";
       canvas.width  = Math.round(w * dpr);
@@ -444,10 +483,13 @@ export default function KineticGrid({
     observer?.observe(wrap);
 
     // Pointer coordinates are converted to canvas space so the grid works as a
-    // contained section background as well as a full-page one.
+    // contained section background as well as a full-page one, including
+    // inside a CSS-scaled parent.
     const toLocal = (e: MouseEvent): Point => {
       const r = canvas.getBoundingClientRect();
-      return { x: e.clientX - r.left, y: e.clientY - r.top };
+      const sx = r.width / sizeRef.current.w || 1;
+      const sy = r.height / sizeRef.current.h || 1;
+      return { x: (e.clientX - r.left) / sx, y: (e.clientY - r.top) / sy };
     };
 
     const onMouseMove = (e: MouseEvent) => {
@@ -469,33 +511,48 @@ export default function KineticGrid({
 
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("click", onClick);
-    rafRef.current = requestAnimationFrame(animate);
+
+    // The loop runs only while the grid can be seen: scrolled away or in a
+    // hidden tab it stops drawing, and picks up again where it was.
+    const stopWatching = watchVisibility(wrap, (visible) => {
+      if (visible && !rafRef.current) {
+        rafRef.current = requestAnimationFrame(animate);
+      } else if (!visible && rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = 0;
+      }
+    });
 
     return () => {
+      stopWatching();
       window.removeEventListener("resize", setSize);
       observer?.disconnect();
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("click", onClick);
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
+        rafRef.current = 0;
       }
     };
   }, [draw, reduce]);
 
-  // ── Render ──────────────────────────────────────────────────────────────────
-
   return (
     <div
-      ref={wrapRef}
-      onMouseDown={preventMultiClickSelect}
-      className={cn(
-        "relative w-full min-h-screen overflow-clip",
-        colorScheme === "light"
-          ? "bg-white"
-          : globalColor === "monochrome" ? "bg-[#000000]" : "bg-[#161618]",
-        className
-      )}
+      ref={(node) => {
+        wrapRef.current = node;
+        if (typeof ref === "function") return ref(node);
+        if (ref) ref.current = node;
+      }}
+      onMouseDown={(e) => {
+        preventMultiClickSelect(e);
+        onMouseDown?.(e);
+      }}
+      className={cn("relative w-full overflow-clip", className)}
+      {...props}
     >
+      {/* Resolve color and accentColor, which may be variables, for the canvas. */}
+      <span ref={baseRef} hidden style={{ color }} />
+      <span ref={accentRef} hidden style={{ color: accentColor }} />
       {/* Zero-height slot: sticky (pinned to the viewport) when the wrapper is
           taller than the screen, absolute (pinned to the wrapper) otherwise;
           setSize decides. overflow-clip (not hidden) keeps sticky working. */}

@@ -50,7 +50,7 @@ export function FormsDemo() {
 
       <div className="grid gap-1.5">
         <Label htmlFor="email">Notify</Label>
-        <Input id="email" type="email" defaultValue="mara@studio" aria-invalid />
+        <Input id="email" type="email" defaultValue="ines@studio" aria-invalid />
         <p className="text-footnote text-on-danger-tint">Enter a full email address.</p>
       </div>
 

@@ -301,7 +301,9 @@ function header(c: GeneratorConfig) {
 
 function vocabulary(c: GeneratorConfig) {
   const S = `html.ds-${c.slug},\n.ds-${c.slug}`;
-  const D = `html.ds-${c.slug}:where(.dark, .dark *),\n.ds-${c.slug}:where(.dark, .dark *)`;
+  // Dark yields to a nested `.light`, so a light box can sit inside a dark page.
+  const DARK = ":where(.dark, .dark *):not(:where(.dark .light, .dark .light *))";
+  const D = `html.ds-${c.slug}${DARK},\n.ds-${c.slug}${DARK}`;
   const n = ramp(c.neutral);
   const pairing = PAIRINGS[c.fonts];
   const k = SCALE[c.scale];

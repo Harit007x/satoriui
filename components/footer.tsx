@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Logo } from "@/components/logo";
-import { Icons } from "@/components/icons";
-import { GITHUB_URL } from "@/utils/constants";
 
 const GROUPS = [
   {
@@ -21,14 +19,6 @@ const GROUPS = [
       { title: "MCP server", href: "/components/mcp" },
       { title: "llms.txt", href: "/llms.txt" },
       { title: "shadcn registry", href: "/r/registry.json" },
-      { title: "SaaS example", href: "/saas" },
-    ],
-  },
-  {
-    label: "Project",
-    links: [
-      { title: "GitHub", href: GITHUB_URL },
-      { title: "MIT license", href: `${GITHUB_URL}/blob/main/LICENSE` },
     ],
   },
 ];
@@ -51,20 +41,11 @@ export default function Footer() {
               Browse components
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-10 items-center gap-2 rounded-full border bg-background px-5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-            >
-              <Icons.github className="size-4" />
-              Star on GitHub
-            </a>
           </div>
         </div>
 
         {/* Links */}
-        <div className="grid gap-10 border-t border-dashed border-foreground/12 px-5 py-12 sm:px-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+        <div className="grid gap-10 border-t border-dashed border-foreground/12 px-5 py-12 sm:px-10 md:grid-cols-[1.4fr_repeat(2,1fr)]">
           <div className="space-y-3">
             <Logo />
             <p className="max-w-xs text-[13px] leading-relaxed text-muted-foreground">

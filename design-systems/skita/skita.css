@@ -213,8 +213,8 @@ html.ds-skita,
    darkens and the green ink lightens, so each stays legible in its role.
    Honours the host's `.dark`.
    ------------------------------------------------------------------------- */
-html.ds-skita:where(.dark, .dark *),
-.ds-skita:where(.dark, .dark *) {
+html.ds-skita:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)),
+.ds-skita:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)) {
   --ds-primary: var(--ds-green-800);
   --ds-primary-ink: oklch(0.8 0.16 152);
   --ds-primary-tint: color-mix(in oklab, var(--ds-green-700) 18%, transparent);
@@ -410,7 +410,7 @@ html.ds-skita:where(.dark, .dark *),
   border-color: var(--ds-border);
   background-color: transparent;
 }
-[data-slot="button"][data-variant="outline"]:where(.ds-skita, .ds-skita *):where(.dark *, .dark) {
+[data-slot="button"][data-variant="outline"]:where(.ds-skita, .ds-skita *):where(.dark *, .dark):not(:where(.dark .light, .dark .light *)) {
   background-color: color-mix(in oklab, var(--ds-input) 30%, transparent);
 }
 [data-slot="button"][data-variant="outline"]:where(.ds-skita, .ds-skita *):is(:hover, [aria-expanded="true"]) {
@@ -501,7 +501,7 @@ html.ds-skita:where(.dark, .dark *),
     font-size: var(--text-xs);
   }
 }
-:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):where(.ds-skita, .ds-skita *):where(.dark *, .dark) {
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):where(.ds-skita, .ds-skita *):where(.dark *, .dark):not(:where(.dark .light, .dark .light *)) {
   background-color: color-mix(in oklab, var(--ds-input) 30%, transparent);
 }
 [data-slot="select-trigger"]:where(.ds-skita, .ds-skita *) {
@@ -590,7 +590,7 @@ html.ds-skita:where(.dark, .dark *),
   color: var(--ds-text-primary);
   box-shadow: none;
 }
-[data-slot="tabs-list"][data-variant="default"] [data-slot="tabs-trigger"][data-state="active"]:where(.ds-skita, .ds-skita *):where(.dark *, .dark) {
+[data-slot="tabs-list"][data-variant="default"] [data-slot="tabs-trigger"][data-state="active"]:where(.ds-skita, .ds-skita *):where(.dark *, .dark):not(:where(.dark .light, .dark .light *)) {
   border-color: var(--ds-input);
   background-color: color-mix(in oklab, var(--ds-input) 30%, transparent);
 }

@@ -54,7 +54,7 @@ The skill lives in [`skills/satoriui/SKILL.md`](skills/satoriui/SKILL.md) and wo
 
 ## Design systems
 
-Beyond single components, Satori UI ships complete design systems: the shadcn/ui foundation re-skinned by one scoped stylesheet, plus the few components each system adds. There are two so far: **Cueit**, an Apple-inspired system for SaaS admin surfaces, and **Skita**, a dense, monospaced workspace system in zinc and one green.
+Beyond single components, Satori UI ships complete design systems: the shadcn/ui foundation re-skinned by one scoped stylesheet, plus the few components each system adds. There are two so far: **Cueit**, an Apple-inspired system for SaaS admin surfaces, and **Skita**, a dense, monospaced system for work tools, grey with a green accent.
 
 ```bash
 npx shadcn@latest add @satoriui/cueit   # or @satoriui/skita

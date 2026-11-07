@@ -7,9 +7,9 @@ import type { DesignSystemManifest } from "@/design-systems/types";
 export const cueit: DesignSystemManifest = {
   slug: "cueit",
   title: "Cueit",
-  tagline: "Quiet, continuous, Apple-grade.",
+  tagline: "For SaaS admin screens, in the style of a Mac app.",
   description:
-    "An Apple-inspired system for SaaS admin surfaces: continuous corners, a ten-step type scale with per-size tracking, hairline separators, near-invisible elevation, translucent chrome and motion that leaves fast and settles slowly.",
+    "Cueit makes shadcn/ui look like a native Apple app: soft rounded corners, thin dividers, light shadows and calm motion. It suits settings pages, dashboards and admin tools.",
   scopeClass: "ds-cueit",
   fonts: [
     {

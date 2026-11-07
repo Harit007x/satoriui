@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getRegistryItem } from "@/lib/registry";
 import { COMPONENT_DATES } from "@/lib/component-dates";
-import { flattenComponentsNav, GITHUB_URL, SITE_NAME, SITE_URL } from "@/utils/constants";
+import { flattenComponentsNav, SITE_NAME, SITE_URL } from "@/utils/constants";
 
 /**
  * Metadata and structured data for every page, so titles, descriptions,
@@ -83,7 +83,6 @@ const ORGANIZATION = {
   name: SITE_NAME,
   url: SITE_URL,
   logo: `${SITE_URL}/icon.svg`,
-  sameAs: [GITHUB_URL],
 };
 
 export function websiteJsonLd() {
@@ -103,7 +102,6 @@ export function websiteJsonLd() {
         name: SITE_NAME,
         description: SITE_DESCRIPTION,
         url: SITE_URL,
-        codeRepository: GITHUB_URL,
         programmingLanguage: ["TypeScript", "React"],
         runtimePlatform: "Web browser",
         license: "https://opensource.org/licenses/MIT",
@@ -126,7 +124,6 @@ export function componentJsonLd(name: string) {
         headline: title,
         description,
         url,
-        codeRepository: GITHUB_URL,
         programmingLanguage: ["TypeScript", "React"],
         runtimePlatform: "Web browser",
         license: "https://opensource.org/licenses/MIT",

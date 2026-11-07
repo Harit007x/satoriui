@@ -1,7 +1,7 @@
 "use client";
 
 import { MotionConfigContext } from "motion/react";
-import React, { useEffect, useMemo, useRef, useCallback, useSyncExternalStore, useContext } from "react";
+import React, { useEffect, useRef, useCallback, useSyncExternalStore, useContext } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -31,6 +31,39 @@ function useShouldReduceMotion(mode: ReducedMotion = "user") {
   if (mode !== "user") return mode === "always";
   if (config === "always" || config === "never") return config === "always";
   return device;
+}
+
+
+/**
+ * Calls onChange(true) while `element` is on screen (or within 200px of it)
+ * and the tab is showing, and onChange(false) otherwise, so an animation
+ * loop can sleep while nobody can see it. Returns a function that stops
+ * watching.
+ */
+function watchVisibility(element: Element, onChange: (visible: boolean) => void) {
+  let onScreen = true;
+  let last: boolean | null = null;
+  const update = () => {
+    const visible = onScreen && document.visibilityState === "visible";
+    if (visible !== last) onChange((last = visible));
+  };
+  const observer =
+    typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(
+          ([entry]) => {
+            onScreen = entry.isIntersecting;
+            update();
+          },
+          { rootMargin: "200px" },
+        )
+      : null;
+  observer?.observe(element);
+  document.addEventListener("visibilitychange", update);
+  update();
+  return () => {
+    observer?.disconnect();
+    document.removeEventListener("visibilitychange", update);
+  };
 }
 
 interface Dot {
@@ -94,12 +127,29 @@ function getMetrics(w: number, h: number): Metrics {
   };
 }
 
-interface RepellingGridProps {
+interface RepellingGridProps extends Omit<React.ComponentProps<"div">, "color"> {
+  /**
+   * Content shown over the grid. It fills the grid, so lay it out yourself, for example
+   * with flex centring.
+   */
   children?: React.ReactNode;
+  /**
+   * Classes for the wrapper. The grid fills it, so give it a height. Its background shows
+   * through the grid.
+   */
   className?: string;
+  /**
+   * Colour of the dots and lines, as any CSS colour, including a theme variable. Pick the
+   * colour you would use for text on this background.
+   * @default "currentColor"
+   */
   color?: string;
-  brightness?: number; // Add brightness prop (0.5 to 2.0, default 1.0)
-  /** Reduced-motion behaviour; see ReducedMotion. @default "user" */
+  /** Multiplies the opacity of dots, lines and glow. Values from 0.5 to 2 work well. @default 1 */
+  brightness?: number;
+  /**
+   * "user" follows a surrounding MotionConfig, then the visitor's reduce-motion setting.
+   * "always" and "never" force the calm or the full version.
+   */
   reducedMotion?: ReducedMotion;
 }
 
@@ -115,27 +165,37 @@ function preventMultiClickSelect(e: React.MouseEvent) {
   e.preventDefault();
 }
 
-function parseColor(hexColor: string) {
-  const fallback = { r: 74, g: 158, b: 255 };
-  const clean = hexColor.replace("#", "");
-  const full =
-    clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean;
-  if (!/^[0-9a-f]{6}$/i.test(full)) return fallback;
-  return {
-    r: parseInt(full.slice(0, 2), 16),
-    g: parseInt(full.slice(2, 4), 16),
-    b: parseInt(full.slice(4, 6), 16),
-  };
+let colorProbe: CanvasRenderingContext2D | null | undefined;
+
+/** Any CSS colour the browser understands, as 0-255 channels, by painting one pixel. */
+function toRgb(css: string) {
+  if (colorProbe === undefined) {
+    colorProbe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  }
+  if (!colorProbe || !css) return { r: 255, g: 255, b: 255 };
+  colorProbe.clearRect(0, 0, 1, 1);
+  colorProbe.fillStyle = "#ffffff";
+  colorProbe.fillStyle = css;
+  colorProbe.fillRect(0, 0, 1, 1);
+  const [r, g, b] = colorProbe.getImageData(0, 0, 1, 1).data;
+  return { r, g, b };
 }
 
-const RepellingGrid: React.FC<RepellingGridProps> = ({
+const RepellingGrid = ({
   children,
-  className = "",
-  color = "#ffffff",
+  className,
+  color = "currentColor",
   brightness = 1.0,
   reducedMotion = "user",
-}) => {
+  ref,
+  onMouseMove,
+  onMouseLeave,
+  onMouseDown,
+  onClick,
+  ...props
+}: RepellingGridProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const colorRef = useRef<HTMLSpanElement>(null);
   const dotsRef = useRef<Dot[]>([]);
   const ripplesRef = useRef<Ripple[]>([]);
   const animFrameRef = useRef<number>(0);
@@ -150,9 +210,6 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
   // Reduced motion: dots still part around the pointer, but they move there
   // directly instead of drifting, and clicks send out no ripples.
   const reduce = useShouldReduceMotion(reducedMotion);
-
-  // Memoised so a parent re-render doesn't restart the animation loop.
-  const rgb = useMemo(() => parseColor(color), [color]);
 
   // Brightness multiplier for dot opacity
   const BASE_DOT_OPACITY_MIN = 0.08 * brightness;
@@ -268,6 +325,8 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
     if (canvas.parentElement) observer?.observe(canvas.parentElement);
 
     let last = performance.now();
+    let cssColor = "";
+    let rgb = { r: 255, g: 255, b: 255 };
 
     const draw = (now: number) => {
       // Clamp the step so a backgrounded tab doesn't fire a ripple across the
@@ -275,15 +334,22 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
+      // color may be a CSS variable or currentColor, so it is read back from a
+      // hidden span every frame, and only re-parsed when the theme changed it.
+      const css = colorRef.current ? getComputedStyle(colorRef.current).color : "";
+      if (css !== cssColor) {
+        cssColor = css;
+        rgb = toRgb(css);
+      }
+
       const { w: W, h: H, m } = sizeRef.current;
       const mouse = mouseRef.current;
       const mx = mouse.x;
       const my = mouse.y;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Transparent: the wrapper's background shows through.
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = "#000";
-      ctx.fillRect(0, 0, W, H);
 
       // --- Update ripples ---
       ripplesRef.current.forEach((ripple) => {
@@ -432,16 +498,26 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
       animFrameRef.current = requestAnimationFrame(draw);
     };
 
-    animFrameRef.current = requestAnimationFrame(draw);
+    // The loop runs only while the grid can be seen: scrolled away or in a
+    // hidden tab it stops drawing, and picks up again where it was.
+    const stopWatching = watchVisibility(containerRef.current ?? canvas, (visible) => {
+      if (visible && !animFrameRef.current) {
+        animFrameRef.current = requestAnimationFrame(draw);
+      } else if (!visible && animFrameRef.current) {
+        cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = 0;
+      }
+    });
 
     return () => {
+      stopWatching();
       cancelAnimationFrame(animFrameRef.current);
+      animFrameRef.current = 0;
       window.removeEventListener("resize", resize);
       observer?.disconnect();
     };
   }, [
     initDots,
-    rgb,
     brightness,
     reduce,
     PUSH_OPACITY_MULTIPLIER,
@@ -451,13 +527,32 @@ const RepellingGrid: React.FC<RepellingGridProps> = ({
 
   return (
     <div
-      ref={containerRef}
-      className={cn("relative w-full h-screen bg-black overflow-hidden", className)}
-      onMouseMove={handleContainerMouseMove}
-      onMouseLeave={handleContainerMouseLeave}
-      onMouseDown={preventMultiClickSelect}
-      onClick={handleContainerClick}
+      ref={(node) => {
+        containerRef.current = node;
+        if (typeof ref === "function") return ref(node);
+        if (ref) ref.current = node;
+      }}
+      className={cn("relative w-full overflow-hidden", className)}
+      onMouseMove={(e) => {
+        handleContainerMouseMove(e);
+        onMouseMove?.(e);
+      }}
+      onMouseLeave={(e) => {
+        handleContainerMouseLeave();
+        onMouseLeave?.(e);
+      }}
+      onMouseDown={(e) => {
+        preventMultiClickSelect(e);
+        onMouseDown?.(e);
+      }}
+      onClick={(e) => {
+        handleContainerClick(e);
+        onClick?.(e);
+      }}
+      {...props}
     >
+      {/* Resolves color, which may be a variable or currentColor, for the canvas. */}
+      <span ref={colorRef} hidden style={{ color }} />
       <canvas
         aria-hidden="true"
         ref={canvasRef}

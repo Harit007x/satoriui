@@ -5,7 +5,6 @@ const prefix = "/components";
 export const SITE_NAME = "Satori UI";
 /** The host the site is served from (the bare domain redirects here). */
 export const SITE_URL = "https://www.satoriui.site";
-export const GITHUB_URL = "https://github.com/Harit007x/satoriui";
 /** Remote MCP endpoint served by app/mcp/route.ts. */
 export const MCP_URL = `${SITE_URL}/mcp`;
 
@@ -17,11 +16,11 @@ export const GettingStartedNav: SideNavItem[] = [
 
 export const DesignSystemsNav: SideNavItem[] = [
   { title: "Overview", path: "/design-systems" },
-  { title: "Cueit", name: "cueit", path: "/design-systems/cueit", badge: "new" },
-  { title: "Skita", name: "skita", path: "/design-systems/skita", badge: "new" },
-  { title: "Folio", name: "folio", path: "/design-systems/folio", badge: "new" },
+  { title: "Cueit", name: "cueit", path: "/design-systems/cueit" },
+  { title: "Skita", name: "skita", path: "/design-systems/skita" },
+  { title: "Folio", name: "folio", path: "/design-systems/folio" },
   { title: "Blocks", path: "/design-systems/blocks", badge: "new" },
-  { title: "Generator", path: "/design-systems/generator", badge: "new" },
+  { title: "Generator", path: "/design-systems/generator" },
 ];
 
 export const ComponentsNavbar: SideNavbar[] = [
@@ -48,7 +47,7 @@ export const ComponentsNavbar: SideNavbar[] = [
       { title: "Flip Clock", name: "flip-clock", path: `${prefix}/flip-clock` },
       { title: "Pro Button", name: "pro-button", path: `${prefix}/pro-button` },
       { title: "Cyberpunk Button", name: "cyberpunk-button", path: `${prefix}/cyberpunk-button` },
-      { title: "Beacon Badge", name: "beacon-badge", path: `${prefix}/beacon-badge`, badge: "new" },
+      { title: "Beacon Badge", name: "beacon-badge", path: `${prefix}/beacon-badge` },
     ],
   },
   {

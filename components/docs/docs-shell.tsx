@@ -2,13 +2,15 @@
 
 import { ReactNode, useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Logo } from "@/components/logo";
+import Link from "next/link";
+import { ChevronRight, Sparkles } from "lucide-react";
+import { motion } from "motion/react";
+import { SiteTransition } from "@/components/site-transition";
 import { SideNavItem, SideNavbar } from "@/utils/types";
 import { TopBar } from "./top-bar";
 import { SidebarNav } from "./sidebar-nav";
 import { CommandPalette } from "./command-palette";
+import { MobileDrawer } from "./mobile-drawer";
 
 type DocsShellProps = {
   gettingStarted: SideNavItem[];
@@ -43,79 +45,99 @@ export function DocsShell({ gettingStarted, designSystems, groups, children }: D
 
   // Lock scroll while the drawer is open.
   useEffect(() => {
-    document.body.style.overflow = drawerOpen ? "hidden" : "";
+    if (!drawerOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = previous;
     };
   }, [drawerOpen]);
 
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
   return (
-    <div className="min-h-screen bg-background">
-      <TopBar onOpenMenu={() => setDrawerOpen(true)} onOpenSearch={() => setSearchOpen(true)} />
+    // Coming from (or going to) the home page, the whole shell rises in (or
+    // sinks out) as one piece. See SiteTransition.
+    <SiteTransition>
+      {/* From lg up the shell fills the screen and never scrolls: the sidebar, the
+          content column and the rail each scroll on their own, so the content's
+          scrollbar sits beside the content instead of down the whole window.
+          Below lg the window scrolls as usual, which suits touch screens better. */}
+      <div className="min-h-screen bg-background lg:h-screen lg:overflow-hidden">
+        <TopBar
+          onOpenMenu={() => setDrawerOpen(true)}
+          onOpenSearch={() => setSearchOpen(true)}
+          searchOpen={searchOpen}
+        />
 
-      <div className="mx-auto flex max-w-[1600px] px-4 lg:px-6">
-        {/* Desktop sidebar */}
-        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 border-r lg:block xl:w-64">
-          <div className="thin-scrollbar h-full overflow-y-auto py-6 pr-5">
-            <SidebarNav gettingStarted={gettingStarted} designSystems={designSystems} groups={groups} />
-          </div>
-        </aside>
+        <div className="flex">
+          {/* Desktop sidebar: the nav scrolls, the footer stays pinned. */}
+          <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-72 shrink-0 flex-col border-r lg:flex xl:w-80">
+            {/* layoutScroll lets the nav's sliding highlights measure correctly while scrolled. */}
+            <motion.div layoutScroll className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-5 py-6">
+              <SidebarNav gettingStarted={gettingStarted} designSystems={designSystems} groups={groups} />
+            </motion.div>
+            <SidebarFooter />
+          </aside>
 
-        {/* Mobile drawer */}
-        <div
-          className={cn(
-            "fixed inset-0 z-50 lg:hidden",
-            drawerOpen ? "pointer-events-auto" : "pointer-events-none",
-          )}
-          aria-hidden={!drawerOpen}
-        >
-          <div
-            className={cn(
-              "absolute inset-0 bg-black/50 transition-opacity duration-200",
-              drawerOpen ? "opacity-100" : "opacity-0",
-            )}
-            onClick={closeDrawer}
-          />
-          <div
-            className={cn(
-              "absolute inset-y-0 left-0 flex w-[85vw] max-w-xs flex-col border-r bg-sidebar shadow-xl transition-transform duration-250 ease-out",
-              drawerOpen ? "translate-x-0" : "-translate-x-full",
-            )}
-          >
-            <div className="flex h-14 items-center justify-between border-b px-4">
-              <Logo />
-              <button
-                type="button"
-                onClick={closeDrawer}
-                aria-label="Close navigation"
-                className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            <div className="thin-scrollbar flex-1 overflow-y-auto px-3 py-5">
+          {/* Mobile drawer: springs in, swipe left to close. */}
+          <MobileDrawer open={drawerOpen} onClose={closeDrawer}>
+            <motion.div layoutScroll className="thin-scrollbar flex-1 overflow-y-auto px-3 py-5">
               <SidebarNav
                 gettingStarted={gettingStarted}
                 designSystems={designSystems}
                 groups={groups}
                 onNavigate={closeDrawer}
               />
-            </div>
-          </div>
+            </motion.div>
+            <SidebarFooter onNavigate={closeDrawer} />
+          </MobileDrawer>
+
+          {/* The page row: DocsPage puts its content column and rail straight in here. */}
+          <main className="flex min-h-[calc(100vh-3.5rem)] min-w-0 flex-1 lg:h-[calc(100vh-3.5rem)]">
+            {children}
+          </main>
         </div>
 
-        <main className="min-w-0 flex-1">{children}</main>
+        <CommandPalette
+          open={searchOpen}
+          onOpenChange={setSearchOpen}
+          gettingStarted={gettingStarted}
+          designSystems={designSystems}
+          groups={groups}
+        />
       </div>
+    </SiteTransition>
+  );
+}
 
-      <CommandPalette
-        open={searchOpen}
-        onOpenChange={setSearchOpen}
-        gettingStarted={gettingStarted}
-        designSystems={designSystems}
-        groups={groups}
-      />
+/** Licence note and two quick links, pinned under the sidebar nav. */
+function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <div className="space-y-4 border-t px-5 py-5">
+      <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+        Free for personal and commercial use. No attribution required.{" "}
+        <span className="text-foreground underline underline-offset-2">MIT</span>.
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <Link
+          href="/changelog"
+          onClick={onNavigate}
+          className="inline-flex h-8 items-center justify-center gap-1 rounded-md border bg-background text-[12.5px] font-medium text-foreground transition-colors hover:bg-accent"
+        >
+          Changelog
+          <ChevronRight className="size-3.5" />
+        </Link>
+        <Link
+          href="/components/mcp"
+          onClick={onNavigate}
+          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-foreground text-[12.5px] font-medium text-background transition-opacity hover:opacity-90"
+        >
+          <Sparkles className="size-3.5" />
+          MCP server
+        </Link>
+      </div>
+      <p className="text-[12px] text-muted-foreground/70">© {new Date().getFullYear()} Satori UI</p>
     </div>
   );
 }

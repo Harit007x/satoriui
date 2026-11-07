@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { useTheme } from "next-themes";
 import KineticGrid from "@/packages/kinetic-grid/kinetic-grid";
-import KeyboardUI from "@/packages/keyboard/keyboard";
+import Keyboard from "@/packages/keyboard/keyboard";
 import FlipClock from "@/packages/flip-clock/flip-clock";
 import { CopyButton } from "@/components/docs/copy-button";
 import { flattenComponentsNav } from "@/utils/constants";
@@ -18,7 +17,7 @@ const FluidShader = dynamic(() => import("@/packages/fluid-shader/fluid-shader")
 type Tab = { name: string; node: ReactNode; dark?: boolean };
 
 const TABS: Tab[] = [
-  { name: "keyboard", node: <KeyboardUI keyAnimationToggle animatedString="SATORI UI" /> },
+  { name: "keyboard", node: <Keyboard text="SATORI UI" /> },
   { name: "flip-clock", node: <FlipClock size="lg" /> },
   { name: "fluid-shader", node: <FluidShader className="h-full w-full" />, dark: true },
 ];
@@ -32,7 +31,6 @@ const rise = {
 
 const EASE = [0.2, 0, 0.2, 1] as const;
 
-const subscribeNever = () => () => {};
 
 // Spelled out as a number word up to ten, so the badge reads naturally.
 const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
@@ -46,12 +44,6 @@ const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "sev
 export function Hero({ componentCount, systemCount }: { componentCount: number; systemCount: number }) {
   const word = NUMBER_WORDS[systemCount] ?? String(systemCount);
   const systems = word.charAt(0).toUpperCase() + word.slice(1);
-  // The server can't know the visitor's theme, so the grid renders only after
-  // mount (keeping hydration identical) and then in the right scheme, so
-  // light mode never flashes the dark field.
-  const { resolvedTheme } = useTheme();
-  const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
-
   return (
     <MotionConfig reducedMotion="user">
       {/* Pulled up under the transparent header so the grid runs beneath it. */}
@@ -67,20 +59,16 @@ export function Hero({ componentCount, systemCount }: { componentCount: number; 
             WebkitMaskImage: "radial-gradient(ellipse 72% 78% at 50% 32%, black 38%, transparent 100%)",
           }}
         >
-          {mounted && resolvedTheme && (
-            <motion.div
-              key={resolvedTheme}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, ease: EASE }}
-              className="h-full"
-            >
-              <KineticGrid
-                colorScheme={resolvedTheme === "light" ? "light" : "dark"}
-                className="h-full min-h-0 bg-transparent"
-              />
-            </motion.div>
-          )}
+          {/* The grid draws in the text colour, so it follows the theme by
+              itself; only the canvas paints after mount, so hydration matches. */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.8, ease: EASE }}
+            className="h-full"
+          >
+            <KineticGrid accentColor="#4a9eff" className="h-full text-foreground" />
+          </motion.div>
         </div>
 
         <motion.div
@@ -105,13 +93,13 @@ export function Hero({ componentCount, systemCount }: { componentCount: number; 
             transition={{ duration: 0.7, ease: EASE }}
             className="mt-7 text-[2.75rem] font-semibold leading-[1.02] tracking-[-0.035em] text-foreground sm:text-6xl lg:text-7xl"
           >
-            Components that
+            Animated components
             <br />
             <span
               className="bg-gradient-to-r from-[#2f6fe0] via-[#5b55d9] to-[#8a4fd0] bg-clip-text pr-2 font-normal italic text-transparent dark:from-[#9ecbff] dark:via-white dark:to-[#b8b4ff]"
               style={{ fontFamily: "var(--font-instrument-serif)" }}
             >
-              feel alive.
+              for shadcn/ui.
             </span>
           </motion.h1>
 
@@ -120,8 +108,8 @@ export function Hero({ componentCount, systemCount }: { componentCount: number; 
             transition={{ duration: 0.7, ease: EASE }}
             className="mt-6 max-w-xl text-[15px] leading-relaxed text-muted-foreground sm:text-base"
           >
-            Animated React components and complete design systems, installed through the shadcn
-            CLI. You own every line; Motion and Tailwind do the rest.
+            Backgrounds, buttons, text effects and complete design systems. Add one with the shadcn
+            CLI and the code lands in your project, ready to edit.
           </motion.p>
 
           <motion.div

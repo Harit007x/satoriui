@@ -7,9 +7,14 @@
 @import "../design-systems/skita/skita.css";
 @import "../design-systems/folio/folio.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark follows the nearest theme class, so a `.light` box inside a dark page
+   (the component preview's theme switch) renders light. The :where keeps
+   the variant's specificity unchanged. */
+@custom-variant dark (&:is(.dark *):not(:where(.dark .light *)));
 
-:root {
+/* `.light` repeats the light tokens so a light box can sit inside a dark page. */
+:root,
+.light {
   --radius: 0.625rem;
   --background: oklch(0.995 0.001 95);
   --foreground: oklch(0.17 0.006 285);
@@ -361,5 +366,190 @@
   .dot-fill {
     background-image: radial-gradient(var(--dots) 1px, transparent 1px);
     background-size: 14px 14px;
+  }
+}
+
+/* Docs page transitions, played on client navigation (components/docs/page-enter.tsx).
+
+   With View Transitions: the old page fades out and lifts a little while the
+   new one rises out of a soft blur, a beat behind, so the two overlap into one
+   movement. The rail crossfades. The top bar and sidebar hold still: the root
+   snapshot is not animated, so only the content moves. */
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+/* Theme switch (components/docs/theme-toggle.tsx): the whole page is the
+   root snapshot here, so the old theme has to stay visible underneath while
+   the new one grows over it in a circle (the circle is animated from JS). */
+html.theme-switching::view-transition-old(root),
+html.theme-switching::view-transition-new(root) {
+  display: block;
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Changing design system on the blocks pages (blocks/_components/system-context.tsx):
+   the new look fades in over the old one, which holds still underneath, so
+   the page never dips through transparent. */
+html.system-switching::view-transition-old(root) {
+  display: block;
+  animation: none;
+}
+html.system-switching::view-transition-new(root) {
+  animation: docs-fade-in 320ms ease-out both;
+}
+
+::view-transition-old(.docs-page-out) {
+  animation: docs-page-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(.docs-page-in) {
+  animation: docs-page-in 520ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+}
+::view-transition-old(.docs-rail-out) {
+  animation: docs-fade-out 160ms ease-in both;
+}
+::view-transition-new(.docs-rail-in) {
+  animation: docs-fade-in 220ms ease-out 60ms both;
+}
+@keyframes docs-page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+    filter: blur(4px);
+  }
+}
+@keyframes docs-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+}
+@keyframes docs-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes docs-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The rail's "On this page" entries rise in one after another after a page
+   change, a beat behind the content (components/docs/toc.tsx sets --i). The
+   rail itself only crossfades, so its pinned card holds still. */
+@keyframes docs-toc-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(3px);
+  }
+}
+[data-toc-enter] > li {
+  animation: docs-toc-in 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(140ms + var(--i, 0) * 40ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-toc-enter] > li {
+    animation: none;
+  }
+}
+
+/* Mobile drawer (components/docs/mobile-drawer.tsx): each time it opens, its
+   nav groups rise in one after another while the panel springs in. Groups
+   past the first screenful share the last delay. */
+@keyframes drawer-item-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+[data-drawer-open] [data-nav-stagger] {
+  animation: drawer-item-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(90ms + min(var(--i, 0), 8) * 35ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-drawer-open] [data-nav-stagger] {
+    animation: none;
+  }
+}
+
+/* Without View Transitions: the new page's sections rise in one after another. */
+@keyframes docs-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@supports not (view-transition-name: none) {
+  [data-page-enter="rise"] > * > * {
+    animation: docs-enter 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: 270ms;
+  }
+  [data-page-enter="rise"] > * > :nth-child(1) { animation-delay: 0ms; }
+  [data-page-enter="rise"] > * > :nth-child(2) { animation-delay: 45ms; }
+  [data-page-enter="rise"] > * > :nth-child(3) { animation-delay: 90ms; }
+  [data-page-enter="rise"] > * > :nth-child(4) { animation-delay: 135ms; }
+  [data-page-enter="rise"] > * > :nth-child(5) { animation-delay: 180ms; }
+  [data-page-enter="rise"] > * > :nth-child(6) { animation-delay: 225ms; }
+  [data-page-enter="fade"] {
+    animation: docs-fade-in 420ms ease-out 120ms both;
+  }
+}
+
+/* Home page <-> docs (components/site-transition.tsx). The two use different
+   layouts, so the whole page is swapped: the outgoing page sinks back a touch
+   into a blur, and the incoming one rises out of a blur a beat behind it. */
+::view-transition-old(.site-out) {
+  animation: site-out 240ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(.site-in) {
+  animation: site-in 560ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
+}
+@keyframes site-out {
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+    filter: blur(6px);
+  }
+}
+@keyframes site-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(1.005);
+    filter: blur(8px);
+  }
+}
+
+/* Reduced motion: a quick plain crossfade, no movement or blur. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.docs-page-out),
+  ::view-transition-old(.docs-rail-out),
+  ::view-transition-old(.site-out) {
+    animation: docs-fade-out 120ms ease-in both;
+  }
+  ::view-transition-new(.docs-page-in),
+  ::view-transition-new(.docs-rail-in),
+  ::view-transition-new(.site-in) {
+    animation: docs-fade-in 200ms ease-out both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @supports not (view-transition-name: none) {
+    [data-page-enter="rise"] > * > * {
+      animation-name: docs-fade-in;
+      animation-duration: 200ms;
+      animation-delay: 0ms;
+    }
   }
 }
