@@ -67,9 +67,10 @@ export function Hero({ componentCount, systemCount }: { componentCount: number; 
             WebkitMaskImage: "radial-gradient(ellipse 72% 78% at 50% 32%, black 38%, transparent 100%)",
           }}
         >
+          {/* Not keyed by theme: a theme switch just redraws the canvas in
+              the new colors instead of tearing it down and fading it back. */}
           {mounted && resolvedTheme && (
             <motion.div
-              key={resolvedTheme}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.8, ease: EASE }}

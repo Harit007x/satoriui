@@ -91,7 +91,10 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${hankenGrotesk.variable} ${jetbrainsMono.variable} ${instrumentSans.variable} ${instrumentSerif.variable} antialiased`}
       >
-        <ThemeProvider attribute="class" defaultTheme="light">
+        {/* disableTransitionOnChange: without it every transition-colors
+            element (hundreds on a page) animates on a theme switch, which
+            reads as the whole page re-rendering. */}
+        <ThemeProvider attribute="class" defaultTheme="light" disableTransitionOnChange>
           {children}
         </ThemeProvider>
       </body>
